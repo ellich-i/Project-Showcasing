@@ -1,40 +1,280 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Terminal, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, GraduationCap } from 'lucide-react'
 import { authRequest } from '../auth'
 
-export default function AuthPage({register=false,onLogin}) {
-  const navigate=useNavigate()
-  const [form,setForm]=useState({full_name:'',email:'',password:'',confirm:''})
-  const [show,setShow]=useState(false)
-  const [error,setError]=useState('')
-  const [busy,setBusy]=useState(false)
-  const field='w-full rounded-lg border border-slate-300 bg-transparent px-4 py-3 text-sm outline-none focus:border-brand-600 dark:border-slate-700 dark:text-white'
-  function update(e){setForm({...form,[e.target.name]:e.target.value})}
-  async function submit(e){
-    e.preventDefault();setError('')
-    if(register && form.password!==form.confirm){setError('Passwords do not match.');return}
-    setBusy(true)
-    try {
-      const {full_name,email,password}=form
-      const data=await authRequest(register?'register':'login',register?{full_name,email,password}:{email,password})
-      if(register) navigate('/login',{state:{registered:true}})
-      else {onLogin(data.user);navigate('/')}
-    } catch(e){setError(e.message==='Failed to fetch'?'Cannot connect to the backend. Check that it is running.':e.message)} finally{setBusy(false)}
+const LOGO = 'https://www.pup.edu.ph/resources/images/logo200.png'
+
+export default function AuthPage({ register = false, onLogin }) {
+  const navigate = useNavigate()
+
+  const [form, setForm] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    confirm: '',
+  })
+
+  const [show, setShow] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const field =
+    'w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/50 outline-none transition focus:border-[#F5D76E] focus:ring-2 focus:ring-[#F5D76E]/20'
+
+  function update(e) {
+    setForm({ ...form, [e.target.name]: e.target.value })
   }
-  return <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-    <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-7 text-center"><div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-white"><Terminal size={24}/></div><h1 className="text-2xl font-bold">{register?'Create Account':'Welcome Back'}</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{register?'Join IT Showcase Hub.':'Sign in to your IT Showcase Hub account.'}</p></div>
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <form onSubmit={submit} className="space-y-4">
-        {register && <label className="block text-sm font-medium">Full Name<input className={`${field} mt-2`} name="full_name" value={form.full_name} onChange={update} autoComplete="name" maxLength={150} required/></label>}
-        <label className="block text-sm font-medium">Email Address<input className={`${field} mt-2`} name="email" type="email" value={form.email} onChange={update} autoComplete="email" maxLength={255} required/></label>
-        <div><label htmlFor="password" className="block text-sm font-medium">Password</label><div className="relative mt-2"><input id="password" className={`${field} pr-12`} name="password" type={show?'text':'password'} value={form.password} onChange={update} autoComplete={register?'new-password':'current-password'} minLength={register?8:undefined} required/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(!show)} className="absolute right-4 top-3 text-slate-500">{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></div>
-        {register && <label className="block text-sm font-medium">Confirm Password<input className={`${field} mt-2`} name="confirm" type="password" value={form.confirm} onChange={update} autoComplete="new-password" required/></label>}
-        <button disabled={busy} className="w-full rounded-lg bg-brand-600 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">{busy?'Please wait…':register?'Create Account':'Sign In'}</button>
-      </form>
-      <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">{register?'Already have an account?':'Don’t have an account?'} <Link className="font-semibold text-brand-600 dark:text-brand-400" to={register?'/login':'/register'}>{register?'Login':'Register'}</Link></p>
-      <Link to="/" className="mt-4 block text-center text-sm text-slate-500">Back to Home</Link>
-    </section>
-  </main>
+
+  async function submit(e) {
+    e.preventDefault()
+    setError('')
+
+    if (register && form.password !== form.confirm) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    setBusy(true)
+
+    try {
+      const { full_name, email, password } = form
+
+      const data = await authRequest(
+        register ? 'register' : 'login',
+        register
+          ? { full_name, email, password }
+          : { email, password }
+      )
+
+      if (register) {
+        navigate('/login', { state: { registered: true } })
+      } else {
+        onLogin(data.user)
+      }
+    } catch (err) {
+      setError(
+        err.message === 'Failed to fetch'
+          ? 'Cannot connect to the server. Please check the backend.'
+          : err.message
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#510000] px-4 py-10">
+
+      {/* PUP-inspired background */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#800000] via-[#570000] to-[#260000]" />
+
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full border border-[#F5D76E]/20" />
+      <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full border border-[#F5D76E]/15" />
+      <div className="pointer-events-none absolute -bottom-40 -right-32 h-[500px] w-[500px] rounded-full border border-[#F5D76E]/20" />
+      <div className="pointer-events-none absolute -bottom-24 -right-20 h-80 w-80 rounded-full border border-[#F5D76E]/15" />
+
+      <div className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px)',
+          backgroundSize: '45px 45px',
+        }}
+      />
+
+      {/* Glass login card */}
+      <section className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-[#F5D76E]/30 bg-white/[0.09] shadow-2xl shadow-black/40 backdrop-blur-2xl md:grid-cols-2">
+
+        {/* Left branding panel */}
+        <div className="hidden flex-col justify-between border-r border-white/10 bg-black/10 p-10 text-white md:flex">
+          <div>
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-[#F5D76E]/30 bg-white/10 p-3">
+              <img
+                src={LOGO}
+                alt="PUP Logo"
+                className="h-full w-full object-contain"
+              />
+            </div>
+
+            <p className="mt-10 text-sm font-bold tracking-[0.25em] text-[#F5D76E]">
+              PUP CALAUAN CAMPUS
+            </p>
+
+            <h1 className="mt-5 text-4xl font-black leading-tight">
+              Student Project Showcase
+            </h1>
+
+            <div className="mt-5 h-1 w-20 rounded-full bg-[#F5D76E]" />
+
+            <p className="mt-6 max-w-sm leading-7 text-white/70">
+              Discover student creativity, showcase your work, and
+              connect through technology and innovation.
+            </p>
+          </div>
+
+          <p className="text-xs tracking-wide text-white/50">
+            Polytechnic University of the Philippines
+          </p>
+        </div>
+
+        {/* Form panel */}
+        <div className="p-7 sm:p-10 md:p-12">
+
+          <div className="mb-8 flex items-center gap-4 md:hidden">
+            <img
+              src={LOGO}
+              alt="PUP Logo"
+              className="h-14 w-14 rounded-xl bg-white/10 p-1 object-contain"
+            />
+            <div>
+              <p className="font-extrabold tracking-wide text-[#F5D76E]">
+                PUP CALAUAN
+              </p>
+              <p className="text-xs text-white/60">
+                Student Project Showcase
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-8">
+            <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-[#F5D76E]/30 bg-[#F5D76E]/10 text-[#F5D76E]">
+              <GraduationCap size={28} />
+            </div>
+
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#F5D76E]">
+              {register ? 'Join the community' : 'Welcome'}
+            </p>
+
+            <h2 className="text-3xl font-extrabold text-white">
+              {register ? 'Create Account' : 'Welcome Back'}
+            </h2>
+
+            <p className="mt-2 text-sm text-white/60">
+              {register
+                ? 'Create your account to get started.'
+                : 'Sign in to access your project showcase.'}
+            </p>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mb-5 rounded-xl border border-red-300/20 bg-red-500/10 p-3 text-sm text-red-200"
+            >
+              {error}
+            </p>
+          )}
+
+          <form onSubmit={submit} className="space-y-5">
+
+            {register && (
+              <label className="block text-sm font-semibold text-white/90">
+                Full Name
+                <input
+                  className={`${field} mt-2`}
+                  name="full_name"
+                  value={form.full_name}
+                  onChange={update}
+                  maxLength={150}
+                  autoComplete="name"
+                  placeholder="Enter your full name"
+                  required
+                />
+              </label>
+            )}
+
+            <label className="block text-sm font-semibold text-white/90">
+              Email Address
+              <input
+                className={`${field} mt-2`}
+                name="email"
+                type="email"
+                value={form.email}
+                onChange={update}
+                autoComplete="email"
+                placeholder="Enter your email"
+                required
+              />
+            </label>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="text-sm font-semibold text-white/90"
+              >
+                Password
+              </label>
+
+              <div className="relative mt-2">
+                <input
+                  id="password"
+                  className={`${field} pr-12`}
+                  name="password"
+                  type={show ? 'text' : 'password'}
+                  value={form.password}
+                  onChange={update}
+                  minLength={register ? 8 : undefined}
+                  autoComplete={register ? 'new-password' : 'current-password'}
+                  placeholder="Enter your password"
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShow(!show)}
+                  aria-label={show ? 'Hide password' : 'Show password'}
+                  className="absolute right-4 top-3.5 text-white/60 transition hover:text-[#F5D76E]"
+                >
+                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {register && (
+              <label className="block text-sm font-semibold text-white/90">
+                Confirm Password
+                <input
+                  className={`${field} mt-2`}
+                  name="confirm"
+                  type="password"
+                  value={form.confirm}
+                  onChange={update}
+                  autoComplete="new-password"
+                  placeholder="Confirm your password"
+                  required
+                />
+              </label>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-xl bg-[#F5D76E] py-3.5 font-extrabold text-[#510000] shadow-lg shadow-black/20 transition hover:bg-[#ffe58b] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy
+                ? 'Please wait...'
+                : register
+                  ? 'CREATE ACCOUNT'
+                  : 'SIGN IN'}
+            </button>
+          </form>
+
+          <p className="mt-7 text-center text-sm text-white/60">
+            {register
+              ? 'Already have an account?'
+              : "Don't have an account?"}{' '}
+
+            <Link
+              to={register ? '/login' : '/register'}
+              className="font-bold text-[#F5D76E] hover:underline"
+            >
+              {register ? 'Sign In' : 'Register'}
+            </Link>
+          </p>
+
+        </div>
+      </section>
+    </main>
+  )
 }
