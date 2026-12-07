@@ -1,9 +1,9 @@
-
 const express = require('express')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const { rateLimit } = require('express-rate-limit')
 const pool = require('../db')
+const { authenticate } = require('../middleware/authMiddleware')
 
 const router = express.Router()
 
@@ -120,20 +120,8 @@ router.post('/login', limiter, async (req, res, next) => {
   }
 })
 
-router.get('/me', async (req, res, next) => {
-  try {
-    router.get('/me', authenticate, (req, res) => {
+router.get('/me', authenticate, (req, res) => {
   res.json({ user: req.user })
-})
-    authenticate(req, res, async (error) => {
-      if (error) return next(error)
-      if (res.headersSent) return
-
-      res.json({ user: req.user })
-    })
-  } catch (error) {
-    next(error)
-  }
 })
 
 router.post('/logout', (req, res) => {
