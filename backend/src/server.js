@@ -1,21 +1,63 @@
-// Load Express (our web framework)
-const express = require("express");
 
-// Create the app (think of it as opening a restaurant)
-const app = express();
+require('dotenv').config({
+  path: require('path').join(__dirname, '../.env'),
+})
 
-// Port = the door number where the server listens
-const PORT = process.env.PORT || 5000;
+const express = require('express')
+const cors = require('cors')
+const cookieParser = require('cookie-parser')
+const path = require('path')
 
-// Let the server read JSON sent in requests
-app.use(express.json());
+const app = express()
+const origin = process.env.FRONTEND_URL || 'http://localhost:5173'
 
-// Test route: used to check if the server is alive
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", message: "BSIT Showcase API is running" });
-});
+if (
+  !process.env.DATABASE_URL ||
+  (process.env.JWT_SECRET || '').length < 32
+) {
+  throw new Error('Configure DATABASE_URL and JWT_SECRET in backend/.env')
+}
 
-// Start the server and wait for requests
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+app.use(cors({ origin, credentials: true }))
+app.use(express.json({ limit: '16kb' }))
+app.use(cookieParser())
+
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')))
+
+app.use('/api/auth', (req, res, next) => {
+  if (
+    req.method === 'POST' &&
+    req.headers.origin &&
+    req.headers.origin !== origin
+  ) {
+    return res.status(403).json({
+      message: 'Request origin not allowed.',
+    })
+  }
+
+  next()
+})
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    message: 'BSIT Showcase API is running',
+  })
+})
+
+app.use('/api/auth', require('./routes/auth'))
+app.use('/api/users', require('./routes/users'))
+
+app.use((err, req, res, next) => {
+  console.error(err.message)
+
+  res.status(err.status || 500).json({
+    message: 'Unable to process request.',
+  })
+})
+
+const port = process.env.PORT || 5000
+
+app.listen(port, () => {
+  console.log(`Server is running on http://localhost:${port}`)
+})

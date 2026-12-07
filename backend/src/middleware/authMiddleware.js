@@ -1,0 +1,45 @@
+
+const jwt = require('jsonwebtoken')
+const pool = require('../db')
+
+async function authenticate(req, res, next) {
+  try {
+    const token = req.cookies?.token
+
+    if (!token) {
+      return res.status(401).json({ message: 'Please sign in.' })
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    })
+
+    const result = await pool.query(
+      'SELECT id, full_name, email, role, avatar_url, bio FROM users WHERE id = $1',
+      [decoded.id]
+    )
+
+    if (!result.rows.length) {
+      return res.status(401).json({ message: 'Account not found.' })
+    }
+
+    req.user = result.rows[0]
+    next()
+  } catch (error) {
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({ message: 'Please sign in again.' })
+    }
+
+    next(error)
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin access required.' })
+  }
+
+  next()
+}
+
+module.exports = { authenticate, requireAdmin }
