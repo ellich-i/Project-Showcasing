@@ -20,4 +20,4 @@ dist/
 build/
 
 # Uploaded files during development
-uploads/
+uploads/"backend/uploads/" 
