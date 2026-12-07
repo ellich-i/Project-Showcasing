@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, Eye, ExternalLink, Github, FileText, Link2, Users, Calendar, X,
+  ArrowLeft, Eye, ExternalLink, GitBranch, FileText, Link2, Users, Calendar, X,
 } from 'lucide-react'
 import StudentAvatar from '../components/StudentAvatar'
 import { apiGet, fileUrl, yearSection } from '../api'
@@ -221,7 +221,7 @@ export default function ProjectDetail() {
                   rel="noreferrer noopener"
                   className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-3 text-sm font-bold hover:border-[#800000] dark:border-slate-700"
                 >
-                  <Github size={16} /> Source code
+                  <GitBranch size={16} /> Source code
                 </a>
               )}
             </div>
