@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -24,7 +23,7 @@ const links = [
   { name: 'Dashboard', path: '/dashboard' },
   { name: 'Projects', path: '/projects' },
   { name: 'Students', path: '/students' },
-  { name: 'Technologies', path: '/technologies' },
+  { name: 'Tech Stack', path: '/technologies' },
   { name: 'About', path: '/about' },
 ]
 
@@ -89,11 +88,11 @@ export default function Navbar({ user, onLogout }) {
 
           <span>
             <span className="block text-base font-extrabold text-[#800000] dark:text-white">
-              PUP CALAUAN
+              PUP CALAUAN · BSIT
             </span>
 
             <span className="block text-xs text-slate-500">
-              Student Project Showcase
+              BSIT Project Showcase
             </span>
           </span>
         </Link>
@@ -116,9 +115,7 @@ export default function Navbar({ user, onLogout }) {
                       : 'text-slate-600 hover:text-[#800000] dark:text-slate-300'
                   }`}
                 >
-                  {user.role === 'admin' && link.name === 'Dashboard'
-                    ? 'Dashboard'
-                    : link.name}
+                  {link.name}
                 </Link>
               </li>
             )
@@ -130,7 +127,7 @@ export default function Navbar({ user, onLogout }) {
 
           <Link
             to="/projects"
-            aria-label="Search projects"
+            aria-label="Search BSIT projects"
             className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Search size={18} />

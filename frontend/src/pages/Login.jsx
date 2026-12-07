@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Terminal, Eye, EyeOff } from 'lucide-react'
@@ -58,7 +57,7 @@ export default function Login() {
           </h1>
 
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Sign in to your IT Showcase Hub account.
+            Sign in to the PUP Calauan BSIT Project Showcase.
           </p>
         </div>
 
