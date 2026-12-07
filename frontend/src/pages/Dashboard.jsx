@@ -51,7 +51,7 @@ export default function Dashboard({ user }) {
         </p>
 
         <Link
-          to="/projects"
+          to="/upload-project"
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#4A0000] transition hover:bg-[#E8C95A]"
         >
           <UploadCloud size={18} />

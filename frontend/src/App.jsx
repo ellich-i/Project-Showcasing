@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -17,10 +16,13 @@ import Dashboard from './pages/Dashboard'
 import AdminDashboard from './pages/AdminDashboard'
 import UploadProject from './pages/UploadProject'
 import ProjectsPage from './pages/ProjectsPage'
+import ProjectExplorer from './pages/ProjectExplorer'
+import ProjectDetail from './pages/ProjectDetail'
+import StudentsDirectory from './pages/StudentsDirectory'
+import StudentProfile from './pages/StudentProfile'
 import Settings from './pages/Settings'
 
 import {
-  StudentsPage,
   TechnologiesPage,
   AboutPage,
 } from './pages/ContentPages'
@@ -119,6 +121,13 @@ function Site() {
     location.pathname === '/login' ||
     location.pathname === '/register'
 
+  // Small helper so every page below stays short.
+  const guard = (page, adminOnly = false) => (
+    <ProtectedRoute user={user} authLoading={authLoading} adminOnly={adminOnly}>
+      {page}
+    </ProtectedRoute>
+  )
+
   return (
     <div className="min-h-screen bg-[#fffaf0] text-slate-900 dark:bg-[#180909] dark:text-white">
 
@@ -158,93 +167,34 @@ function Site() {
           }
         />
 
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <Navigate to="/dashboard" replace />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/" element={guard(<Navigate to="/dashboard" replace />)} />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <Dashboard user={user} />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/dashboard" element={guard(<Dashboard user={user} />)} />
 
         <Route
           path="/admin/dashboard"
-          element={
-            <ProtectedRoute
-              user={user}
-              authLoading={authLoading}
-              adminOnly
-            >
-              <AdminDashboard user={user} />
-            </ProtectedRoute>
-          }
+          element={guard(<AdminDashboard user={user} />, true)}
         />
 
         <Route
           path="/settings"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <Settings
-                user={user}
-                onUserUpdated={handleUserUpdated}
-              />
-            </ProtectedRoute>
-          }
+          element={guard(<Settings user={user} onUserUpdated={handleUserUpdated} />)}
         />
 
-        <Route
-          path="/upload-project"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <UploadProject />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/upload-project" element={guard(<UploadProject />)} />
 
-        <Route
-          path="/projects"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <ProjectsPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* Public gallery with search and filters */}
+        <Route path="/projects" element={guard(<ProjectExplorer />)} />
+        <Route path="/projects/:id" element={guard(<ProjectDetail />)} />
 
-        <Route
-          path="/students"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <StudentsPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* The student's own submissions (the old Projects page) */}
+        <Route path="/my-projects" element={guard(<ProjectsPage />)} />
 
-        <Route
-          path="/technologies"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <TechnologiesPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/students" element={guard(<StudentsDirectory />)} />
+        <Route path="/students/:id" element={guard(<StudentProfile />)} />
 
-        <Route
-          path="/about"
-          element={
-            <ProtectedRoute user={user} authLoading={authLoading}>
-              <AboutPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/technologies" element={guard(<TechnologiesPage />)} />
+        <Route path="/about" element={guard(<AboutPage />)} />
 
         <Route
           path="*"
