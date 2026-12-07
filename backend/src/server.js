@@ -1,4 +1,3 @@
-
 require('dotenv').config({
   path: require('path').join(__dirname, '../.env'),
 })
@@ -47,6 +46,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', require('./routes/auth'))
 app.use('/api/users', require('./routes/users'))
+app.use('/api/projects', require('./routes/projects')) // NEW
+app.use('/api/projects', require('./routes/projectMedia'))
 
 app.use((err, req, res, next) => {
   console.error(err.message)

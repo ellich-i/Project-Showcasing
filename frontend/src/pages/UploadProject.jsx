@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Upload, FolderOpen, Clock, CheckCircle, XCircle } from 'lucide-react'
+import MediaPicker from '../components/MediaPicker'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
@@ -23,6 +23,8 @@ export default function UploadProject() {
 
   const [coverImage, setCoverImage] = useState(null)
   const [preview, setPreview] = useState('')
+  const [items, setItems] = useState([])
+  const [links, setLinks] = useState([])
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(false)
   const [fetching, setFetching] = useState(true)
@@ -107,6 +109,25 @@ export default function UploadProject() {
         throw new Error(data.message || 'Project submission failed.')
       }
 
+      if (items.length || links.length) {
+        const media = new FormData()
+        items.forEach((item) => media.append('files', item.file))
+        media.append('captions', JSON.stringify(items.map((item) => item.caption)))
+        media.append('links', JSON.stringify(links))
+
+        const mediaResponse = await fetch(
+          `${API_BASE}/api/projects/${data.project.id}/media`,
+          { method: 'POST', credentials: 'include', body: media }
+        )
+        const mediaData = await mediaResponse.json()
+
+        if (!mediaResponse.ok) {
+          throw new Error(
+            mediaData.message || 'Project saved, but the files could not be uploaded.'
+          )
+        }
+      }
+
       setSuccess(data.message || 'Project submitted successfully.')
 
       setForm({
@@ -119,6 +140,8 @@ export default function UploadProject() {
       })
 
       setCoverImage(null)
+      setItems([])
+      setLinks([])
       setPreview('')
 
       const fileInput = document.getElementById('cover_image')
@@ -179,13 +202,13 @@ export default function UploadProject() {
             </label>
 
             <label className="block text-sm font-semibold">
-              Project Description *
+              Project Description * (no word limit)
               <textarea
                 name="description"
                 value={form.description}
                 onChange={update}
                 required
-                rows={5}
+                rows={10}
                 placeholder="Describe what your project does..."
                 className="mt-2 w-full rounded-xl border border-slate-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20"
               />
@@ -278,6 +301,13 @@ export default function UploadProject() {
                 className="mt-2 w-full rounded-xl border border-slate-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20"
               />
             </label>
+
+            <MediaPicker
+              items={items}
+              setItems={setItems}
+              links={links}
+              setLinks={setLinks}
+            />
 
             {error && (
               <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
