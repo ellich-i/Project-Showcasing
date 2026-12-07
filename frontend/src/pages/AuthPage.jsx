@@ -1,7 +1,6 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, GraduationCap } from 'lucide-react'
+import { Eye, EyeOff, Terminal } from 'lucide-react'
 import { authRequest } from '../auth'
 
 const LOGO = 'https://www.pup.edu.ph/resources/images/logo200.png'
@@ -75,10 +74,10 @@ export default function AuthPage({ register = false, onLogin }) {
       <div className="pointer-events-none absolute -bottom-40 -right-32 h-[500px] w-[500px] rounded-full border border-[#F5D76E]/20" />
       <div className="pointer-events-none absolute -bottom-24 -right-20 h-80 w-80 rounded-full border border-[#F5D76E]/15" />
 
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]"
+      <div className="pointer-events-none absolute inset-0 opacity-[0.09]"
         style={{
           backgroundImage:
-            'linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px)',
+            'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
           backgroundSize: '45px 45px',
         }}
       />
@@ -98,23 +97,23 @@ export default function AuthPage({ register = false, onLogin }) {
             </div>
 
             <p className="mt-10 text-sm font-bold tracking-[0.25em] text-[#F5D76E]">
-              PUP CALAUAN CAMPUS
+              PUP CALAUAN · BSIT
             </p>
 
             <h1 className="mt-5 text-4xl font-black leading-tight">
-              Student Project Showcase
+              BSIT Project Showcase
             </h1>
 
             <div className="mt-5 h-1 w-20 rounded-full bg-[#F5D76E]" />
 
             <p className="mt-6 max-w-sm leading-7 text-white/70">
-              Discover student creativity, showcase your work, and
-              connect through technology and innovation.
+              Showcase your BSIT projects, discover what your fellow
+              students are building, and grow your developer portfolio.
             </p>
           </div>
 
           <p className="text-xs tracking-wide text-white/50">
-            Polytechnic University of the Philippines
+            Polytechnic University of the Philippines · Calauan Campus
           </p>
         </div>
 
@@ -132,18 +131,18 @@ export default function AuthPage({ register = false, onLogin }) {
                 PUP CALAUAN
               </p>
               <p className="text-xs text-white/60">
-                Student Project Showcase
+                BSIT Project Showcase
               </p>
             </div>
           </div>
 
           <div className="mb-8">
             <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-[#F5D76E]/30 bg-[#F5D76E]/10 text-[#F5D76E]">
-              <GraduationCap size={28} />
+              <Terminal size={28} />
             </div>
 
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#F5D76E]">
-              {register ? 'Join the community' : 'Welcome'}
+              {register ? 'Join as a BSIT student' : 'Welcome'}
             </p>
 
             <h2 className="text-3xl font-extrabold text-white">
@@ -152,8 +151,8 @@ export default function AuthPage({ register = false, onLogin }) {
 
             <p className="mt-2 text-sm text-white/60">
               {register
-                ? 'Create your account to get started.'
-                : 'Sign in to access your project showcase.'}
+                ? 'For PUP Calauan BSIT students. Create your account to start showcasing your projects.'
+                : 'Sign in to access the BSIT Project Showcase.'}
             </p>
           </div>
 
