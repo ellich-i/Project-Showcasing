@@ -1,8 +1,180 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Search, Plus } from 'lucide-react'
+import { apiGet, fileUrl } from '../api'
+
+// Make the API data easy to use
+function normalize(p) {
+  return {
+    id: p.id,
+    title: p.title || 'Untitled project',
+    description: p.description || '',
+    category: p.category || '',
+    tech: p.technologies || [],
+    cover: fileUrl(p.cover_image),
+    student: p.student_name || '',
+  }
+}
+
 export default function ProjectExplorer() {
+  const [searchParams] = useSearchParams()
+  const [projects, setProjects] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState(searchParams.get('tech') || '')
+  const [category, setCategory] = useState('all')
+
+  useEffect(() => {
+    let active = true
+
+    apiGet('/api/projects')
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data.projects || []
+        if (active) setProjects(list.map(normalize))
+      })
+      .catch((err) => {
+        if (active) setError(err.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Category choices come from the real projects
+  const categories = useMemo(() => {
+    const set = new Set(projects.map((p) => p.category).filter(Boolean))
+    return [...set].sort()
+  }, [projects])
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+
+    return projects.filter((p) => {
+      const matchesCategory = category === 'all' || p.category === category
+      const text = [p.title, p.description, p.student, p.category, ...p.tech]
+        .join(' ')
+        .toLowerCase()
+      return matchesCategory && (!q || text.includes(q))
+    })
+  }, [projects, query, category])
+
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold">Project Explorer</h1>
-      <p className="mt-2 opacity-70">Search and browse BSIT projects. Coming soon...</p>
-    </div>
-  );
+    <main className="mx-auto max-w-6xl px-4 py-10">
+      <header className="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-[#510000] to-[#800000] p-8 text-white sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Project Explorer</h1>
+          <p className="mt-2 text-white/80">
+            Browse and search BSIT student projects.
+          </p>
+        </div>
+
+        <Link
+          to="/upload-project"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F5D76E] px-5 py-3 text-sm font-bold text-[#510000] hover:bg-[#f0cd55]"
+        >
+          <Plus size={18} /> Add project
+        </Link>
+      </header>
+
+      <section className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50"
+          />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by title, tech, or student..."
+            className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none focus:border-[#800000] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+        </div>
+
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+        >
+          <option value="all">All categories</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="mt-10 text-center opacity-70">Loading projects...</p>
+      ) : filtered.length === 0 ? (
+        <div className="mt-10 rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <p className="opacity-70">No projects found.</p>
+          <Link
+            to="/upload-project"
+            className="mt-3 inline-block font-bold text-[#800000] dark:text-[#F5D76E]"
+          >
+            Be the first to add one
+          </Link>
+        </div>
+      ) : (
+        <section className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((p) => (
+            <Link
+              key={p.id}
+              to={`/projects/${p.id}`}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-[#800000] hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
+            >
+              {p.cover && (
+                <img
+                  src={p.cover}
+                  alt={p.title}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+              )}
+
+              <div className="p-5">
+                {p.category && (
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#800000] dark:text-[#F5D76E]">
+                    {p.category}
+                  </p>
+                )}
+
+                <h2 className="mt-1 text-lg font-extrabold">{p.title}</h2>
+
+                {p.student && (
+                  <p className="mt-1 text-sm opacity-70">by {p.student}</p>
+                )}
+
+                <p className="mt-3 line-clamp-3 text-sm opacity-80">
+                  {p.description}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {p.tech.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-semibold text-[#800000] dark:bg-[#F5D76E]/15 dark:text-[#F5D76E]"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+    </main>
+  )
 }

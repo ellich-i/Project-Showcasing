@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, Eye, ExternalLink, Github, FileText, Link2, Users, Calendar, X,
+  ArrowLeft, Eye, ExternalLink, GitBranch, FileText, Link2, Users, Calendar, X,
 } from 'lucide-react'
 import StudentAvatar from '../components/StudentAvatar'
+import ProjectOwnerActions from '../components/ProjectOwnerActions'
 import { apiGet, fileUrl, yearSection } from '../api'
 
-export default function ProjectDetail() {
+export default function ProjectDetail({ user }) {
   const { id } = useParams()
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -202,6 +203,10 @@ export default function ProjectDetail() {
 
         {/* Side column */}
         <aside className="space-y-5">
+          {user &&
+  (String(user.id) === String(project.user_id) || user.role === 'admin') && (
+    <ProjectOwnerActions project={project} />
+  )}
           {(project.project_url || project.github_url) && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               {project.project_url && (
@@ -221,7 +226,7 @@ export default function ProjectDetail() {
                   rel="noreferrer noopener"
                   className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-3 text-sm font-bold hover:border-[#800000] dark:border-slate-700"
                 >
-                  <Github size={16} /> Source code
+                  <GitBranch size={16} /> Source code
                 </a>
               )}
             </div>

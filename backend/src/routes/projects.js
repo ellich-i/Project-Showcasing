@@ -1,4 +1,3 @@
-
 const express = require('express')
 const multer = require('multer')
 const path = require('path')
@@ -55,6 +54,13 @@ function parseTechnologies(value) {
     .map((item) => item.trim())
     .filter(Boolean)
     .slice(0, 20)
+}
+
+// NEW: delete the old cover image file from the uploads folder.
+function removeCoverFile(coverPath) {
+  if (!coverPath) return
+  const filePath = path.join(__dirname, '../..', coverPath)
+  fs.unlink(filePath, () => {})
 }
 
 // Students: view approved projects.
@@ -133,6 +139,104 @@ router.post('/', upload.single('cover_image'), async (req, res, next) => {
       message: 'Project submitted. It is waiting for admin approval.',
       project: result.rows[0],
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// NEW: owner (or admin) can edit a project.
+router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
+  try {
+    const found = await pool.query('SELECT * FROM projects WHERE id = $1', [
+      req.params.id,
+    ])
+    const project = found.rows[0]
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found.' })
+    }
+
+    const isOwner = String(project.user_id) === String(req.user.id)
+    const isAdmin = req.user.role === 'admin'
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: 'You can only edit your own projects.',
+      })
+    }
+
+    const { title, description, category, project_url, github_url } = req.body
+
+    if (!title?.trim() || !description?.trim()) {
+      return res.status(400).json({
+        message: 'Project title and description are required.',
+      })
+    }
+
+    const coverImage = req.file
+      ? `/uploads/projects/${req.file.filename}`
+      : project.cover_image
+
+    const technologies = parseTechnologies(req.body.technologies)
+
+    const result = await pool.query(
+      `UPDATE projects
+       SET title = $1, description = $2, category = $3, technologies = $4,
+           cover_image = $5, project_url = $6, github_url = $7,
+           updated_at = NOW()
+       WHERE id = $8
+       RETURNING *`,
+      [
+        title.trim(),
+        description.trim(),
+        category?.trim() || null,
+        technologies,
+        coverImage,
+        project_url?.trim() || null,
+        github_url?.trim() || null,
+        req.params.id,
+      ]
+    )
+
+    // A new image replaced the old one, so remove the old file.
+    if (req.file && project.cover_image) {
+      removeCoverFile(project.cover_image)
+    }
+
+    res.json({
+      message: 'Project updated.',
+      project: result.rows[0],
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// NEW: owner (or admin) can delete a project.
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const found = await pool.query('SELECT * FROM projects WHERE id = $1', [
+      req.params.id,
+    ])
+    const project = found.rows[0]
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found.' })
+    }
+
+    const isOwner = String(project.user_id) === String(req.user.id)
+    const isAdmin = req.user.role === 'admin'
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: 'You can only delete your own projects.',
+      })
+    }
+
+    await pool.query('DELETE FROM projects WHERE id = $1', [req.params.id])
+    removeCoverFile(project.cover_image)
+
+    res.json({ message: 'Project deleted successfully.' })
   } catch (error) {
     next(error)
   }

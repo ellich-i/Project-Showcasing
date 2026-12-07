@@ -7,11 +7,8 @@ export function fileUrl(path) {
   return /^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`
 }
 
-export async function apiGet(path) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-  })
-
+// Reads the server's answer and throws a friendly error if it failed.
+async function readResponse(response) {
   let data = null
   try {
     data = await response.json()
@@ -24,6 +21,33 @@ export async function apiGet(path) {
   }
 
   return data
+}
+
+export async function apiGet(path) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
+  })
+  return readResponse(response)
+}
+
+// NEW: for deleting things (used by the Delete button).
+export async function apiDelete(path) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  return readResponse(response)
+}
+
+// NEW: for sending a form with text and an image (used by Edit).
+// method is 'POST' or 'PATCH', and formData is a FormData object.
+export async function apiSendForm(path, method, formData) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    credentials: 'include',
+    body: formData,
+  })
+  return readResponse(response)
 }
 
 const ORDINALS = ['', '1st', '2nd', '3rd', '4th']
