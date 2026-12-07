@@ -4,9 +4,10 @@ import {
   ArrowLeft, Eye, ExternalLink, GitBranch, FileText, Link2, Users, Calendar, X,
 } from 'lucide-react'
 import StudentAvatar from '../components/StudentAvatar'
+import ProjectOwnerActions from '../components/ProjectOwnerActions'
 import { apiGet, fileUrl, yearSection } from '../api'
 
-export default function ProjectDetail() {
+export default function ProjectDetail({ user }) {
   const { id } = useParams()
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -202,6 +203,10 @@ export default function ProjectDetail() {
 
         {/* Side column */}
         <aside className="space-y-5">
+          {user &&
+  (String(user.id) === String(project.user_id) || user.role === 'admin') && (
+    <ProjectOwnerActions project={project} />
+  )}
           {(project.project_url || project.github_url) && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               {project.project_url && (
