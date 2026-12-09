@@ -90,14 +90,14 @@ export default function ProjectExplorer() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by title, tech, or student..."
-            className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none focus:border-[#800000] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-4 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white"
           />
         </div>
 
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
         >
           <option value="all">All categories</option>
           {categories.map((c) => (
@@ -117,7 +117,7 @@ export default function ProjectExplorer() {
       {loading ? (
         <p className="mt-10 text-center opacity-70">Loading projects...</p>
       ) : filtered.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+        <div className="mt-10 rounded-2xl border border-dashed border-stone-300 p-10 text-center">
           <p className="opacity-70">No projects found.</p>
           <Link
             to="/upload-project"
@@ -132,7 +132,7 @@ export default function ProjectExplorer() {
             <Link
               key={p.id}
               to={`/projects/${p.id}`}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-[#800000] hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
+              className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-[#800000] hover:shadow-lg dark:border-stone-800 dark:bg-stone-900"
             >
               {p.cover && (
                 <img

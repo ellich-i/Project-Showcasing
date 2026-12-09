@@ -24,7 +24,7 @@ const STATUS = {
 }
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-[#800000] dark:border-slate-700 dark:bg-slate-900 dark:text-white'
+  'mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white'
 
 export default function MySubmissions() {
   const [projects, setProjects] = useState([])
@@ -67,7 +67,7 @@ export default function MySubmissions() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black">My Submissions</h1>
-          <p className="mt-1 text-slate-500">
+          <p className="mt-1 text-stone-500">
             Check the review status of your projects, and edit or delete them.
           </p>
         </div>
@@ -93,10 +93,10 @@ export default function MySubmissions() {
       )}
 
       {loading ? (
-        <p className="mt-10 text-center text-slate-500">Loading your projects...</p>
+        <p className="mt-10 text-center text-stone-500">Loading your projects...</p>
       ) : projects.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-          <p className="text-slate-500">You haven't submitted any project yet.</p>
+        <div className="mt-10 rounded-2xl border border-dashed border-stone-300 p-10 text-center">
+          <p className="text-stone-500">You haven't submitted any project yet.</p>
           <Link
             to="/upload-project"
             className="mt-4 inline-block font-bold text-[#800000] dark:text-[#F5D76E]"
@@ -113,13 +113,13 @@ export default function MySubmissions() {
             return (
               <li
                 key={p.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h2 className="text-lg font-extrabold">{p.title}</h2>
                     {p.category && (
-                      <p className="mt-1 text-sm text-slate-500">{p.category}</p>
+                      <p className="mt-1 text-sm text-stone-500">{p.category}</p>
                     )}
                     <span
                       className={`mt-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${status.cls}`}
@@ -132,7 +132,7 @@ export default function MySubmissions() {
                     <button
                       type="button"
                       onClick={() => setEditing(p)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold hover:border-[#800000] dark:border-slate-700"
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-2 text-sm font-bold hover:border-[#800000] dark:border-stone-700"
                     >
                       <Pencil size={14} /> Edit
                     </button>
@@ -207,7 +207,7 @@ function EditModal({ project, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-4">
-      <div className="my-8 w-full max-w-lg rounded-2xl bg-white p-6 text-slate-900 dark:bg-slate-900 dark:text-white">
+      <div className="my-8 w-full max-w-lg rounded-2xl bg-white p-6 text-stone-900 dark:bg-stone-900 dark:text-white">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-extrabold">Edit project</h2>
           <button type="button" onClick={onClose} aria-label="Close">
@@ -279,7 +279,7 @@ function EditModal({ project, onClose, onSaved }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700"
+              className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold dark:border-stone-700"
             >
               Cancel
             </button>
@@ -316,9 +316,9 @@ function DeleteModal({ project, onClose, onDeleted }) {
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-slate-900 dark:bg-slate-900 dark:text-white">
+      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-stone-900 dark:bg-stone-900 dark:text-white">
         <h2 className="text-lg font-extrabold">Delete this project?</h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
           "{project.title}" will be removed for good. This can't be undone.
         </p>
 
@@ -332,7 +332,7 @@ function DeleteModal({ project, onClose, onDeleted }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700"
+            className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold dark:border-stone-700"
           >
             Cancel
           </button>

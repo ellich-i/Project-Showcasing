@@ -39,7 +39,7 @@ export default function Dashboard({ user }) {
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <section className="tech-hero rounded-2xl p-8 text-white sm:p-10">
-        <p className="tech-heading text-sm font-bold tracking-widest text-tech-400">
+        <p className="tech-heading text-sm font-bold tracking-widest text-accent-400">
           {'> PUP CALAUAN · BSIT PROJECT SHOWCASE'}
         </p>
         <h1 className="tech-heading mt-4 text-3xl font-bold sm:text-4xl">
@@ -61,7 +61,7 @@ export default function Dashboard({ user }) {
 
       <div className="mb-5 mt-10">
         <h2 className="tech-heading text-2xl font-bold">Your Workspace</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-stone-500">
           Quick access to the BSIT showcase features.
         </p>
       </div>
@@ -73,13 +73,13 @@ export default function Dashboard({ user }) {
             <Link
               key={card.title}
               to={card.path}
-              className="tech-card group rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+              className="tech-card group rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900"
             >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#800000]/10 text-[#800000] dark:text-tech-400">
+              <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#800000]/10 text-[#800000] dark:text-accent-400">
                 <Icon size={24} />
               </div>
               <h3 className="mt-5 font-bold">{card.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
+              <p className="mt-2 text-sm leading-6 text-stone-500">
                 {card.description}
               </p>
               <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#800000] dark:text-[#F5D76E]">

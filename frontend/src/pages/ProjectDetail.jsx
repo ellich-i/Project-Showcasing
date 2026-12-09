@@ -37,17 +37,17 @@ export default function ProjectDetail({ user }) {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#F7F5F2] px-6 py-10 dark:bg-slate-950">
-        <div className="mx-auto h-96 max-w-5xl animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+      <main className="min-h-screen bg-[#F7F5F2] px-6 py-10 dark:bg-stone-950">
+        <div className="mx-auto h-96 max-w-5xl animate-pulse rounded-2xl bg-stone-200 dark:bg-stone-800" />
       </main>
     )
   }
 
   if (error || !project) {
     return (
-      <main className="min-h-screen bg-[#F7F5F2] px-6 py-16 text-center dark:bg-slate-950">
+      <main className="min-h-screen bg-[#F7F5F2] px-6 py-16 text-center dark:bg-stone-950">
         <h1 className="text-2xl font-black">Project not found</h1>
-        <p className="mt-2 text-slate-500">{error || 'This project is not available.'}</p>
+        <p className="mt-2 text-stone-500">{error || 'This project is not available.'}</p>
         <Link to="/projects" className="mt-6 inline-block font-bold text-[#800000] dark:text-[#F5D76E]">
           Back to projects
         </Link>
@@ -64,7 +64,7 @@ export default function ProjectDetail({ user }) {
   const team = project.team_members || []
 
   return (
-    <main className="min-h-screen bg-[#F7F5F2] pb-16 dark:bg-slate-950">
+    <main className="min-h-screen bg-[#F7F5F2] pb-16 dark:bg-stone-950">
       {/* Header */}
       <section className="tech-hero px-6 py-10 text-white">
         <div className="mx-auto max-w-5xl">
@@ -106,14 +106,14 @@ export default function ProjectDetail({ user }) {
             <img
               src={cover}
               alt={project.title}
-              className="w-full cursor-zoom-in rounded-2xl border border-slate-200 object-cover dark:border-slate-800"
+              className="w-full cursor-zoom-in rounded-2xl border border-stone-200 object-cover dark:border-stone-800"
               onClick={() => setZoom(cover)}
             />
           )}
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900">
             <h2 className="text-lg font-extrabold">About this project</h2>
-            <p className="mt-3 whitespace-pre-line leading-7 text-slate-600 dark:text-slate-300">
+            <p className="mt-3 whitespace-pre-line leading-7 text-stone-600 dark:text-stone-300">
               {project.description}
             </p>
           </section>
@@ -123,7 +123,7 @@ export default function ProjectDetail({ user }) {
               <h2 className="text-lg font-extrabold">Photos</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {images.map((item) => (
-                  <figure key={item.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                  <figure key={item.id} className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
                     <img
                       src={fileUrl(item.url)}
                       alt={item.caption || project.title}
@@ -132,7 +132,7 @@ export default function ProjectDetail({ user }) {
                       onClick={() => setZoom(fileUrl(item.url))}
                     />
                     {item.caption && (
-                      <figcaption className="p-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      <figcaption className="p-3 text-sm leading-6 text-stone-600 dark:text-stone-300">
                         {item.caption}
                       </figcaption>
                     )}
@@ -147,10 +147,10 @@ export default function ProjectDetail({ user }) {
               <h2 className="text-lg font-extrabold">Videos</h2>
               <div className="mt-4 space-y-4">
                 {videos.map((item) => (
-                  <figure key={item.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                  <figure key={item.id} className="overflow-hidden rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
                     <video src={fileUrl(item.url)} controls preload="metadata" className="w-full bg-black" />
                     {item.caption && (
-                      <figcaption className="p-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      <figcaption className="p-3 text-sm leading-6 text-stone-600 dark:text-stone-300">
                         {item.caption}
                       </figcaption>
                     )}
@@ -170,12 +170,12 @@ export default function ProjectDetail({ user }) {
                       href={fileUrl(item.url)}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-[#800000] dark:border-slate-800 dark:bg-slate-900"
+                      className="flex items-start gap-3 rounded-xl border border-stone-200 bg-white p-4 hover:border-[#800000] dark:border-stone-800 dark:bg-stone-900"
                     >
                       <FileText className="mt-0.5 shrink-0 text-[#800000] dark:text-[#F5D76E]" size={20} />
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold">{item.original_name || 'Document'}</span>
-                        {item.caption && <span className="mt-1 block text-sm text-slate-500">{item.caption}</span>}
+                        {item.caption && <span className="mt-1 block text-sm text-stone-500">{item.caption}</span>}
                       </span>
                     </a>
                   </li>
@@ -186,12 +186,12 @@ export default function ProjectDetail({ user }) {
                       href={item.url}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-[#800000] dark:border-slate-800 dark:bg-slate-900"
+                      className="flex items-start gap-3 rounded-xl border border-stone-200 bg-white p-4 hover:border-[#800000] dark:border-stone-800 dark:bg-stone-900"
                     >
                       <Link2 className="mt-0.5 shrink-0 text-[#800000] dark:text-[#F5D76E]" size={20} />
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold">{item.url}</span>
-                        {item.caption && <span className="mt-1 block text-sm text-slate-500">{item.caption}</span>}
+                        {item.caption && <span className="mt-1 block text-sm text-stone-500">{item.caption}</span>}
                       </span>
                     </a>
                   </li>
@@ -208,7 +208,7 @@ export default function ProjectDetail({ user }) {
     <ProjectOwnerActions project={project} />
   )}
           {(project.project_url || project.github_url) && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
               {project.project_url && (
                 <a
                   href={project.project_url}
@@ -224,7 +224,7 @@ export default function ProjectDetail({ user }) {
                   href={project.github_url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-3 text-sm font-bold hover:border-[#800000] dark:border-slate-700"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-stone-300 px-4 py-3 text-sm font-bold hover:border-[#800000] dark:border-stone-700"
                 >
                   <GitBranch size={16} /> Source code
                 </a>
@@ -233,14 +233,14 @@ export default function ProjectDetail({ user }) {
           )}
 
           {(project.technologies || []).length > 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
               <h2 className="text-sm font-extrabold">Tech stack</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {project.technologies.map((item) => (
                   <Link
                     key={item}
                     to={`/projects?tech=${encodeURIComponent(item)}`}
-                    className="rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-semibold text-[#800000] hover:bg-[#800000]/20 dark:bg-cyan-400/10 dark:text-cyan-300"
+                    className="rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-semibold text-[#800000] hover:bg-[#800000]/20 dark:bg-accent-400/10 dark:text-accent-300"
                   >
                     {item}
                   </Link>
@@ -249,7 +249,7 @@ export default function ProjectDetail({ user }) {
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
             <h2 className="flex items-center gap-2 text-sm font-extrabold">
               <Users size={16} /> Team
             </h2>
@@ -258,10 +258,10 @@ export default function ProjectDetail({ user }) {
                 <Link to={`/students/${project.user_id}`} className="font-semibold text-[#800000] hover:underline dark:text-[#F5D76E]">
                   {project.student_name}
                 </Link>
-                <span className="text-slate-500"> (owner)</span>
+                <span className="text-stone-500"> (owner)</span>
               </li>
               {team.map((name) => (
-                <li key={name} className="text-slate-600 dark:text-slate-300">{name}</li>
+                <li key={name} className="text-stone-600 dark:text-stone-300">{name}</li>
               ))}
             </ul>
           </div>

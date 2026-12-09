@@ -8,8 +8,7 @@ import {
   useLocation,
 } from 'react-router-dom'
 
-import Navbar from './components/Navbar'
-import Footer from './components/Footer'
+import AppLayout from './layout/AppLayout'
 
 import AuthPage from './pages/AuthPage'
 import Dashboard from './pages/Dashboard'
@@ -37,7 +36,7 @@ function ProtectedRoute({
 }) {
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#510000] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-app text-ink">
         Checking your account...
       </div>
     )
@@ -111,7 +110,7 @@ function Site() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#510000] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-app text-ink">
         Checking your account...
       </div>
     )
@@ -128,86 +127,92 @@ function Site() {
     </ProtectedRoute>
   )
 
+  const routes = (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          user ? (
+            <Navigate
+              to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'}
+              replace
+            />
+          ) : (
+            <AuthPage key="login" onLogin={handleLogin} />
+          )
+        }
+      />
+
+      <Route
+        path="/register"
+        element={
+          user ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <AuthPage key="register" register onLogin={handleLogin} />
+          )
+        }
+      />
+
+      <Route path="/" element={guard(<Navigate to="/dashboard" replace />)} />
+
+      <Route path="/dashboard" element={guard(<Dashboard user={user} />)} />
+
+      <Route
+        path="/admin/dashboard"
+        element={guard(<AdminDashboard user={user} />, true)}
+      />
+
+      <Route
+        path="/settings"
+        element={guard(<Settings user={user} onUserUpdated={handleUserUpdated} />)}
+      />
+
+      <Route path="/upload-project" element={guard(<UploadProject />)} />
+
+      {/* Public gallery with search and filters */}
+      <Route path="/projects" element={guard(<ProjectExplorer />)} />
+      <Route path="/projects/:id" element={guard(<ProjectDetail user={user} />)} />
+      {/* The student's own submissions (the old Projects page) */}
+      <Route path="/my-projects" element={guard(<ProjectsPage />)} />
+
+      <Route path="/students" element={guard(<StudentsDirectory />)} />
+      <Route path="/students/:id" element={guard(<StudentProfile />)} />
+
+      <Route path="/technologies" element={guard(<TechnologiesPage />)} />
+      <Route path="/about" element={guard(<AboutPage />)} />
+
+      <Route
+        path="*"
+        element={<Navigate to={user ? '/dashboard' : '/login'} replace />}
+      />
+    </Routes>
+  )
+
+  // Login / register (or logged out): no sidebar
+  if (isPublicPage || !user) {
+    return (
+      <div className="min-h-screen bg-app text-ink">
+        {error && (
+          <p role="alert" className="bg-red-100 p-3 text-center text-red-700">
+            {error}
+          </p>
+        )}
+        {routes}
+      </div>
+    )
+  }
+
+  // Logged in: sidebar + top bar layout
   return (
-    <div className="min-h-screen bg-[#fffaf0] text-slate-900 dark:bg-[#180909] dark:text-white">
-
-      {!isPublicPage && user && (
-        <Navbar user={user} onLogout={logout} />
-      )}
-
+    <AppLayout user={user} onLogout={logout}>
       {error && (
         <p role="alert" className="bg-red-100 p-3 text-center text-red-700">
           {error}
         </p>
       )}
-
-      <Routes>
-        <Route
-          path="/login"
-          element={
-            user ? (
-              <Navigate
-                to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'}
-                replace
-              />
-            ) : (
-              <AuthPage key="login" onLogin={handleLogin} />
-            )
-          }
-        />
-
-        <Route
-          path="/register"
-          element={
-            user ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <AuthPage key="register" register onLogin={handleLogin} />
-            )
-          }
-        />
-
-        <Route path="/" element={guard(<Navigate to="/dashboard" replace />)} />
-
-        <Route path="/dashboard" element={guard(<Dashboard user={user} />)} />
-
-        <Route
-          path="/admin/dashboard"
-          element={guard(<AdminDashboard user={user} />, true)}
-        />
-
-        <Route
-          path="/settings"
-          element={guard(<Settings user={user} onUserUpdated={handleUserUpdated} />)}
-        />
-
-        <Route path="/upload-project" element={guard(<UploadProject />)} />
-
-        {/* Public gallery with search and filters */}
-        <Route path="/projects" element={guard(<ProjectExplorer />)} />
-        <Route path="/projects/:id" element={guard(<ProjectDetail user={user} />)} />
-        {/* The student's own submissions (the old Projects page) */}
-        <Route path="/my-projects" element={guard(<ProjectsPage />)} />
-
-        <Route path="/students" element={guard(<StudentsDirectory />)} />
-        <Route path="/students/:id" element={guard(<StudentProfile />)} />
-
-        <Route path="/technologies" element={guard(<TechnologiesPage />)} />
-        <Route path="/about" element={guard(<AboutPage />)} />
-
-        <Route
-          path="*"
-          element={
-            <Navigate
-              to={user ? '/dashboard' : '/login'}
-              replace
-            />
-          }
-        />
-      </Routes>
-
-      {!isPublicPage && user && <Footer />}
-    </div>
+      {routes}
+    </AppLayout>
   )
 }
 

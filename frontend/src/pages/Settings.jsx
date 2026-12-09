@@ -224,10 +224,10 @@ export default function Settings({ user, onUserUpdated }) {
       : null)
 
   const inputStyle =
-    'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#800000]/10 dark:border-white/10 dark:bg-[#1f1414] dark:text-white'
+    'mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#800000]/10 dark:border-white/10 dark:bg-[#1f1414] dark:text-white'
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-slate-900 dark:bg-[#180909] dark:text-white sm:px-6">
+    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-stone-900 dark:bg-[#180909] dark:text-white sm:px-6">
 
       <div className="mx-auto max-w-5xl">
 
@@ -241,7 +241,7 @@ export default function Settings({ user, onUserUpdated }) {
             Account Settings
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
             Manage your profile information and account security.
           </p>
         </div>
@@ -274,7 +274,7 @@ export default function Settings({ user, onUserUpdated }) {
                 My Profile
               </h2>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-stone-500 dark:text-stone-400">
                 Your public account information.
               </p>
             </div>
@@ -300,7 +300,7 @@ export default function Settings({ user, onUserUpdated }) {
                 {profile.full_name}
               </h3>
 
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-stone-500">
                 {profile.email}
               </p>
 
@@ -339,7 +339,7 @@ export default function Settings({ user, onUserUpdated }) {
                 className="hidden"
               />
 
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-stone-500">
                 JPG, PNG, or WEBP. Maximum 2 MB.
               </p>
             </div>
@@ -357,7 +357,7 @@ export default function Settings({ user, onUserUpdated }) {
                 Personal Information
               </h2>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-stone-500 dark:text-stone-400">
                 Update your name and introduction.
               </p>
             </div>
@@ -384,16 +384,16 @@ export default function Settings({ user, onUserUpdated }) {
                   type="email"
                   value={profile.email}
                   disabled
-                  className={`${inputStyle} cursor-not-allowed bg-slate-100 pr-11 dark:bg-black/20`}
+                  className={`${inputStyle} cursor-not-allowed bg-stone-100 pr-11 dark:bg-black/20`}
                 />
 
                 <Mail
-                  className="absolute right-4 top-5 text-slate-400"
+                  className="absolute right-4 top-5 text-stone-400"
                   size={18}
                 />
               </div>
 
-              <span className="mt-2 block text-xs font-normal text-slate-500">
+              <span className="mt-2 block text-xs font-normal text-stone-500">
                 Your registered email address is currently read-only.
               </span>
             </label>
@@ -410,7 +410,7 @@ export default function Settings({ user, onUserUpdated }) {
                 className={inputStyle}
               />
 
-              <span className="mt-1 block text-right text-xs font-normal text-slate-500">
+              <span className="mt-1 block text-right text-xs font-normal text-stone-500">
                 {profile.bio.length}/300
               </span>
             </label>
@@ -436,22 +436,22 @@ export default function Settings({ user, onUserUpdated }) {
               <h2 className="text-xl font-extrabold">
                 Account Information
               </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-stone-500 dark:text-stone-400">
                 Basic details about your account.
               </p>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-black/20">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl bg-stone-50 p-4 dark:bg-black/20">
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
                 Account ID
               </p>
               <p className="mt-2 font-bold">#{user?.id || '—'}</p>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-black/20">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl bg-stone-50 p-4 dark:bg-black/20">
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
                 Account Role
               </p>
               <p className="mt-2 font-bold capitalize">
@@ -474,7 +474,7 @@ export default function Settings({ user, onUserUpdated }) {
                 Change Password
               </h2>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-stone-500 dark:text-stone-400">
                 Keep your account secure with a strong password.
               </p>
             </div>

@@ -4,7 +4,7 @@ import { Pencil, Trash2, X } from 'lucide-react'
 import { apiDelete, apiSendForm } from '../api'
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-[#800000] dark:border-slate-700 dark:bg-slate-900 dark:text-white'
+  'mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white'
 
 export default function ProjectOwnerActions({ project }) {
   const [editing, setEditing] = useState(false)
@@ -12,7 +12,7 @@ export default function ProjectOwnerActions({ project }) {
   const navigate = useNavigate()
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
       <h2 className="text-sm font-extrabold">Manage this project</h2>
 
       <div className="mt-3 flex gap-2">
@@ -89,7 +89,7 @@ function EditModal({ project, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/60 p-4">
-      <div className="my-8 w-full max-w-lg rounded-2xl bg-white p-6 text-slate-900 dark:bg-slate-900 dark:text-white">
+      <div className="my-8 w-full max-w-lg rounded-2xl bg-white p-6 text-stone-900 dark:bg-stone-900 dark:text-white">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-extrabold">Edit project</h2>
           <button type="button" onClick={onClose} aria-label="Close">
@@ -161,7 +161,7 @@ function EditModal({ project, onClose, onSaved }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700"
+              className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold dark:border-stone-700"
             >
               Cancel
             </button>
@@ -198,9 +198,9 @@ function DeleteModal({ project, onClose, onDeleted }) {
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-slate-900 dark:bg-slate-900 dark:text-white">
+      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-stone-900 dark:bg-stone-900 dark:text-white">
         <h2 className="text-lg font-extrabold">Delete this project?</h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
           "{project.title}" will be removed for good. This can't be undone.
         </p>
 
@@ -214,7 +214,7 @@ function DeleteModal({ project, onClose, onDeleted }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold dark:border-slate-700"
+            className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold dark:border-stone-700"
           >
             Cancel
           </button>
