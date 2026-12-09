@@ -1,20 +1,22 @@
-
 import { useEffect, useRef, useState } from 'react'
 import {
   UserRound,
   Camera,
   Mail,
   Lock,
-  ShieldCheck,
   Save,
   Upload,
   CheckCircle,
   AlertCircle,
   KeyRound,
+  GraduationCap,
+  ShieldCheck,
 } from 'lucide-react'
 
 const API_BASE =
   import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
+const ORDINALS = ['', '1st', '2nd', '3rd', '4th']
 
 async function apiRequest(path, options = {}) {
   const response = await fetch(`${API_BASE}/api/users${path}`, {
@@ -34,16 +36,33 @@ async function apiRequest(path, options = {}) {
   return data
 }
 
-export default function Settings({ user, onUserUpdated }) {
-  const fileRef = useRef(null)
-
-  const [profile, setProfile] = useState({
+// Kinukuha ang info ng user na ipapakita sa profile
+function pickProfile(user) {
+  return {
     full_name: user?.full_name || '',
     email: user?.email || '',
     bio: user?.bio || '',
     role: user?.role || 'student',
+    year_level: user?.year_level || null,
+    section: user?.section || '',
     avatar_url: user?.avatar_url || null,
-  })
+  }
+}
+
+// Maliit na row sa "Account details"
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
+      <span className="text-stone-500 dark:text-stone-400">{label}</span>
+      <span className="text-right font-bold">{value}</span>
+    </div>
+  )
+}
+
+export default function Settings({ user, onUserUpdated }) {
+  const fileRef = useRef(null)
+
+  const [profile, setProfile] = useState(pickProfile(user))
 
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState(null)
@@ -64,13 +83,7 @@ export default function Settings({ user, onUserUpdated }) {
   const [passwordError, setPasswordError] = useState('')
 
   useEffect(() => {
-    setProfile({
-      full_name: user?.full_name || '',
-      email: user?.email || '',
-      bio: user?.bio || '',
-      role: user?.role || 'student',
-      avatar_url: user?.avatar_url || null,
-    })
+    setProfile(pickProfile(user))
   }, [user])
 
   useEffect(() => {
@@ -218,70 +231,76 @@ export default function Settings({ user, onUserUpdated }) {
     }
   }
 
-  const avatarUrl = avatarPreview ||
-    (profile.avatar_url
-      ? `${API_BASE}${profile.avatar_url}`
-      : null)
+  const avatarUrl =
+    avatarPreview ||
+    (profile.avatar_url ? `${API_BASE}${profile.avatar_url}` : null)
+
+  // Student / Teacher / Admin
+  const isStudent = profile.role === 'student'
+  const roleLabel =
+    profile.role === 'admin'
+      ? 'Admin'
+      : profile.role === 'teacher'
+        ? 'Teacher'
+        : 'Student'
+
+  const yearLabel = profile.year_level
+    ? `${ORDINALS[profile.year_level] || profile.year_level} Year`
+    : null
+
+  const RoleIcon = isStudent ? GraduationCap : ShieldCheck
 
   const inputStyle =
-    'mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#800000]/10 dark:border-white/10 dark:bg-[#1f1414] dark:text-white'
+    'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#800000]/10 dark:border-white/10 dark:bg-[#1f1414] dark:text-white'
+
+  const card =
+    'rounded-2xl border border-[#800000]/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#2b1717] sm:p-6'
+
+  const primaryButton =
+    'inline-flex items-center gap-2 rounded-xl bg-[#800000] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#600000] disabled:opacity-50'
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-stone-900 dark:bg-[#180909] dark:text-white sm:px-6">
-
-      <div className="mx-auto max-w-5xl">
+    <main className="min-h-screen bg-[#fffaf0] px-4 py-6 text-stone-900 dark:bg-[#180909] dark:text-white sm:px-6">
+      <div className="mx-auto max-w-6xl">
 
         {/* Page Header */}
-        <div className="mb-8">
-          <p className="text-sm font-bold tracking-widest text-[#800000] dark:text-[#F5D76E]">
+        <div className="mb-5">
+          <p className="text-xs font-bold tracking-widest text-[#800000] dark:text-[#F5D76E]">
             PUP CALAUAN CAMPUS
           </p>
 
-          <h1 className="mt-2 text-3xl font-black">
+          <h1 className="mt-1 text-2xl font-black sm:text-3xl">
             Account Settings
           </h1>
 
-          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Manage your profile information and account security.
           </p>
         </div>
 
         {/* Notifications */}
         {message && (
-          <div className="mb-5 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-            <CheckCircle size={20} />
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+            <CheckCircle size={18} />
             {message}
           </div>
         )}
 
         {error && (
-          <div role="alert" className="mb-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <AlertCircle size={20} />
+          <div
+            role="alert"
+            className="mb-4 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            <AlertCircle size={18} />
             {error}
           </div>
         )}
 
-        {/* Profile Picture */}
-        <section
-          id="profile"
-          className="mb-6 rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717] sm:p-8"
-        >
-          <div className="mb-6 flex items-center gap-3">
-            <UserRound className="text-[#800000] dark:text-[#F5D76E]" size={24} />
+        <div className="grid items-start gap-5 lg:grid-cols-[320px_1fr]">
 
-            <div>
-              <h2 className="text-xl font-extrabold">
-                My Profile
-              </h2>
-
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Your public account information.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="relative">
+          {/* ================= LEFT: PROFILE CARD ================= */}
+          <section id="profile" className={card}>
+            <div className="flex flex-col items-center text-center">
               <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-[#D4AF37] bg-[#800000] text-3xl font-bold text-white">
                 {avatarUrl ? (
                   <img
@@ -293,22 +312,36 @@ export default function Settings({ user, onUserUpdated }) {
                   profile.full_name?.charAt(0)?.toUpperCase() || 'U'
                 )}
               </div>
-            </div>
 
-            <div className="flex-1">
-              <h3 className="text-lg font-bold">
+              <h2 className="mt-3 text-lg font-extrabold">
                 {profile.full_name}
-              </h3>
+              </h2>
 
-              <p className="text-sm text-stone-500">
+              <p className="break-all text-sm text-stone-500">
                 {profile.email}
               </p>
 
-              <span className="mt-2 inline-flex rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-bold capitalize text-[#800000] dark:text-[#F5D76E]">
-                {profile.role}
-              </span>
+              {/* Role + Year level + Section badges */}
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#800000] px-3 py-1 text-xs font-bold text-white">
+                  <RoleIcon size={13} />
+                  {roleLabel}
+                </span>
 
-              <div className="mt-4 flex flex-wrap gap-2">
+                {isStudent && yearLabel && (
+                  <span className="rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-bold text-[#800000] dark:text-[#F5D76E]">
+                    BSIT {yearLabel}
+                  </span>
+                )}
+
+                {isStudent && profile.section && (
+                  <span className="rounded-full bg-[#D4AF37]/20 px-3 py-1 text-xs font-bold text-[#7a5c00] dark:text-[#F5D76E]">
+                    {profile.section}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
@@ -343,224 +376,207 @@ export default function Settings({ user, onUserUpdated }) {
                 JPG, PNG, or WEBP. Maximum 2 MB.
               </p>
             </div>
-          </div>
-        </section>
 
-        {/* Personal Information */}
-        <section className="mb-6 rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717] sm:p-8">
+            {/* Account details */}
+            <div className="mt-5 divide-y divide-stone-200 border-t border-stone-200 pt-1 dark:divide-white/10 dark:border-white/10">
+              <InfoRow label="Account ID" value={`#${user?.id || '—'}`} />
+              <InfoRow label="Role" value={roleLabel} />
 
-          <div className="mb-6 flex items-center gap-3">
-            <UserRound className="text-[#800000] dark:text-[#F5D76E]" size={24} />
+              {isStudent && (
+                <>
+                  <InfoRow
+                    label="Year level"
+                    value={yearLabel ? `BSIT ${yearLabel}` : 'Not set'}
+                  />
+                  <InfoRow
+                    label="Section"
+                    value={profile.section || 'Not set'}
+                  />
+                </>
+              )}
 
-            <div>
-              <h2 className="text-xl font-extrabold">
-                Personal Information
-              </h2>
-
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Update your name and introduction.
-              </p>
+              <InfoRow label="Campus" value="PUP Calauan" />
             </div>
-          </div>
+          </section>
 
-          <form onSubmit={saveProfile} className="space-y-5">
+          {/* ================= RIGHT: FORMS ================= */}
+          <div className="space-y-5">
 
-            <label className="block text-sm font-semibold">
-              Full Name
-              <input
-                name="full_name"
-                value={profile.full_name}
-                onChange={updateProfile}
-                maxLength={150}
-                required
-                className={inputStyle}
-              />
-            </label>
-
-            <label className="block text-sm font-semibold">
-              Email Address
-              <div className="relative">
-                <input
-                  type="email"
-                  value={profile.email}
-                  disabled
-                  className={`${inputStyle} cursor-not-allowed bg-stone-100 pr-11 dark:bg-black/20`}
+            {/* Personal Information */}
+            <section className={card}>
+              <div className="mb-4 flex items-center gap-3">
+                <UserRound
+                  className="text-[#800000] dark:text-[#F5D76E]"
+                  size={22}
                 />
 
-                <Mail
-                  className="absolute right-4 top-5 text-stone-400"
-                  size={18}
-                />
+                <div>
+                  <h2 className="text-lg font-extrabold">
+                    Personal Information
+                  </h2>
+                  <p className="text-sm text-stone-500 dark:text-stone-400">
+                    Update your name and introduction.
+                  </p>
+                </div>
               </div>
 
-              <span className="mt-2 block text-xs font-normal text-stone-500">
-                Your registered email address is currently read-only.
-              </span>
-            </label>
+              <form onSubmit={saveProfile} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold">
+                    Full Name
+                    <input
+                      name="full_name"
+                      value={profile.full_name}
+                      onChange={updateProfile}
+                      maxLength={150}
+                      required
+                      className={inputStyle}
+                    />
+                  </label>
 
-            <label className="block text-sm font-semibold">
-              About Me / Bio
-              <textarea
-                name="bio"
-                value={profile.bio}
-                onChange={updateProfile}
-                maxLength={300}
-                rows={4}
-                placeholder="Tell the community something about yourself..."
-                className={inputStyle}
-              />
+                  <label className="block text-sm font-semibold">
+                    Email Address
+                    <div className="relative">
+                      <input
+                        type="email"
+                        value={profile.email}
+                        disabled
+                        className={`${inputStyle} cursor-not-allowed bg-stone-100 pr-11 dark:bg-black/20`}
+                      />
 
-              <span className="mt-1 block text-right text-xs font-normal text-stone-500">
-                {profile.bio.length}/300
-              </span>
-            </label>
+                      <Mail
+                        className="absolute right-4 top-1/2 mt-0.5 -translate-y-1/2 text-stone-400"
+                        size={18}
+                      />
+                    </div>
+                  </label>
+                </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#800000] px-6 py-3 font-bold text-white transition hover:bg-[#600000] disabled:opacity-50"
-            >
-              <Save size={17} />
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
+                <label className="block text-sm font-semibold">
+                  About Me / Bio
+                  <textarea
+                    name="bio"
+                    value={profile.bio}
+                    onChange={updateProfile}
+                    maxLength={300}
+                    rows={3}
+                    placeholder="Tell the community something about yourself..."
+                    className={inputStyle}
+                  />
 
-          </form>
-        </section>
+                  <span className="mt-1 block text-right text-xs font-normal text-stone-500">
+                    {profile.bio.length}/300
+                  </span>
+                </label>
 
-        {/* Account Information */}
-        <section className="mb-6 rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717] sm:p-8">
-          <div className="mb-5 flex items-center gap-3">
-            <ShieldCheck className="text-[#800000] dark:text-[#F5D76E]" size={24} />
+                <button type="submit" disabled={saving} className={primaryButton}>
+                  <Save size={16} />
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </form>
+            </section>
 
-            <div>
-              <h2 className="text-xl font-extrabold">
-                Account Information
-              </h2>
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Basic details about your account.
-              </p>
-            </div>
+            {/* Change Password */}
+            <section id="security" className={card}>
+              <div className="mb-4 flex items-center gap-3">
+                <Lock
+                  className="text-[#800000] dark:text-[#F5D76E]"
+                  size={22}
+                />
+
+                <div>
+                  <h2 className="text-lg font-extrabold">Change Password</h2>
+                  <p className="text-sm text-stone-500 dark:text-stone-400">
+                    Keep your account secure with a strong password.
+                  </p>
+                </div>
+              </div>
+
+              {passwordMessage && (
+                <p className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">
+                  {passwordMessage}
+                </p>
+              )}
+
+              {passwordError && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+                >
+                  {passwordError}
+                </p>
+              )}
+
+              <form onSubmit={changePassword} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="block text-sm font-semibold">
+                    Current Password
+                    <input
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={password.current_password}
+                      onChange={(e) =>
+                        setPassword({
+                          ...password,
+                          current_password: e.target.value,
+                        })
+                      }
+                      className={inputStyle}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-semibold">
+                    New Password
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      value={password.new_password}
+                      onChange={(e) =>
+                        setPassword({
+                          ...password,
+                          new_password: e.target.value,
+                        })
+                      }
+                      className={inputStyle}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-semibold">
+                    Confirm New Password
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      value={password.confirm_password}
+                      onChange={(e) =>
+                        setPassword({
+                          ...password,
+                          confirm_password: e.target.value,
+                        })
+                      }
+                      className={inputStyle}
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={changingPassword}
+                  className={primaryButton}
+                >
+                  <KeyRound size={16} />
+                  {changingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            </section>
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-stone-50 p-4 dark:bg-black/20">
-              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                Account ID
-              </p>
-              <p className="mt-2 font-bold">#{user?.id || '—'}</p>
-            </div>
-
-            <div className="rounded-xl bg-stone-50 p-4 dark:bg-black/20">
-              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                Account Role
-              </p>
-              <p className="mt-2 font-bold capitalize">
-                {profile.role}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Change Password */}
-        <section
-          id="security"
-          className="rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717] sm:p-8"
-        >
-          <div className="mb-6 flex items-center gap-3">
-            <Lock className="text-[#800000] dark:text-[#F5D76E]" size={24} />
-
-            <div>
-              <h2 className="text-xl font-extrabold">
-                Change Password
-              </h2>
-
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Keep your account secure with a strong password.
-              </p>
-            </div>
-          </div>
-
-          {passwordMessage && (
-            <p className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">
-              {passwordMessage}
-            </p>
-          )}
-
-          {passwordError && (
-            <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-              {passwordError}
-            </p>
-          )}
-
-          <form onSubmit={changePassword} className="space-y-5">
-
-            <label className="block text-sm font-semibold">
-              Current Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password.current_password}
-                onChange={(e) =>
-                  setPassword({
-                    ...password,
-                    current_password: e.target.value,
-                  })
-                }
-                className={inputStyle}
-              />
-            </label>
-
-            <label className="block text-sm font-semibold">
-              New Password
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                required
-                value={password.new_password}
-                onChange={(e) =>
-                  setPassword({
-                    ...password,
-                    new_password: e.target.value,
-                  })
-                }
-                className={inputStyle}
-              />
-            </label>
-
-            <label className="block text-sm font-semibold">
-              Confirm New Password
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={72}
-                required
-                value={password.confirm_password}
-                onChange={(e) =>
-                  setPassword({
-                    ...password,
-                    confirm_password: e.target.value,
-                  })
-                }
-                className={inputStyle}
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={changingPassword}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#800000] px-6 py-3 font-bold text-white transition hover:bg-[#600000] disabled:opacity-50"
-            >
-              <KeyRound size={17} />
-              {changingPassword ? 'Updating...' : 'Update Password'}
-            </button>
-
-          </form>
-        </section>
-
+        </div>
       </div>
     </main>
   )
