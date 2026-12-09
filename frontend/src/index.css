@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -25,22 +25,60 @@
   --color-accent-900: #6b4f0d;
   --color-accent-950: #3d2c06;
 
-  /* Dark mode backgrounds: deep tech navy */
+  /* Older colors (still used by some pages) */
   --color-navy-900: #111a2e;
   --color-navy-950: #0b1220;
-
-  /* Tech accent: cyan */
   --color-tech-400: #22d3ee;
   --color-tech-500: #06b6d4;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* ---------- Shared theme colors (change colors HERE only) ---------- */
 :root {
+  --app-bg: #faf8f5;
+  --surface: #ffffff;
+  --surface-muted: #f4f1ec;
+  --line: #e5e0d8;
+  --ink: #1f1a1a;
+  --ink-muted: #6b6464;
+  --primary: #800000;
+  --primary-hover: #6b0000;
+  --gold: #c99a1f;
+
   --pup-maroon: #800000;
   --pup-maroon-dark: #5a0000;
   --pup-gold: #e5b32f;
   --tech-cyan: #22d3ee;
   --tech-navy: #0b1220;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.dark {
+  --app-bg: #1a1517;
+  --surface: #241e20;
+  --surface-muted: #2d2527;
+  --line: #3a3033;
+  --ink: #f1ebe8;
+  --ink-muted: #b3a8a8;
+  --primary: #b03a3a;
+  --primary-hover: #c24d4d;
+  --gold: #e5b32f;
+}
+
+/* Turns the variables above into Tailwind classes:
+   bg-app, bg-surface, bg-surface-muted, border-line,
+   text-ink, text-ink-muted, bg-primary, hover:bg-primary-hover, text-gold */
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-gold: var(--gold);
 }
 
 .tech-heading {
@@ -77,3 +115,57 @@
   border-color: var(--tech-cyan);
   box-shadow: 0 8px 24px rgba(128, 0, 0, 0.18);
 }
+
+/* ================= App layout (sidebar + content) ================= */
+.app-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 16rem;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #4a0000;
+  border-right: 4px solid #c99a1f;
+  color: #ffffff;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease, width 0.2s ease;
+}
+
+.dark .app-sidebar {
+  background-color: #2a0a0c;
+}
+
+.app-sidebar.is-open {
+  transform: translateX(0);
+}
+
+.sb-collapse { display: none; }
+
+@media (min-width: 1024px) {
+  .app-sidebar { transform: none; }
+  .app-sidebar.is-slim { width: 5rem; }
+
+  .sb-collapse { display: flex; }
+  .sb-close { display: none !important; }
+
+  .app-content { padding-left: 16rem; }
+  .app-content.is-slim { padding-left: 5rem; }
+
+  /* Collapsed (icons only) */
+  .app-sidebar.is-slim .sb-label { display: none; }
+  .app-sidebar.is-slim .sb-brand,
+  .app-sidebar.is-slim .sb-link,
+  .app-sidebar.is-slim .sb-collapse {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .app-sidebar.is-slim .sb-divider { display: block; }
+}
+
+.app-content { transition: padding 0.2s ease; }
+.sb-divider { display: none; }
