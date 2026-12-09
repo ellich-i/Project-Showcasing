@@ -140,6 +140,36 @@ router.post('/login', limiter, async (req, res, next) => {
       })
     }
 
+    // Student / Teacher check (galing sa login page)
+    const { account_type, year_level, section } = req.body || {}
+
+    if (account_type === 'teacher') {
+      if (!['teacher', 'admin'].includes(user.role)) {
+        return res.status(403).json({
+          message: 'This is not a teacher account. Choose BSIT Student instead.',
+        })
+      }
+    } else if (account_type === 'student') {
+      if (user.role !== 'student') {
+        return res.status(403).json({
+          message: 'This is not a student account. Choose Teacher instead.',
+        })
+      }
+
+      // Kung may naka-save na year level / section, dapat tugma
+      if (user.year_level && Number(year_level) !== user.year_level) {
+        return res.status(403).json({
+          message: 'Year level does not match this account.',
+        })
+      }
+
+      if (user.section && section !== user.section) {
+        return res.status(403).json({
+          message: 'Section does not match this account.',
+        })
+      }
+    }
+
     const token = jwt.sign(
       { id: user.id },
       process.env.JWT_SECRET,
