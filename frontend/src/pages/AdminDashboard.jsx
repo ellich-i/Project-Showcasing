@@ -55,7 +55,7 @@ export default function AdminDashboard({ user }) {
   }, [])
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-slate-900 dark:bg-[#180909] dark:text-white sm:px-6">
+    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-stone-900 dark:bg-[#180909] dark:text-white sm:px-6">
 
       <div className="mx-auto max-w-7xl">
 
@@ -95,7 +95,7 @@ export default function AdminDashboard({ user }) {
           <div className="rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
                   Registered Users
                 </p>
 
@@ -113,7 +113,7 @@ export default function AdminDashboard({ user }) {
           <div className="rounded-2xl border border-[#800000]/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
                   Account Role
                 </p>
 
@@ -133,14 +133,14 @@ export default function AdminDashboard({ user }) {
         {/* User management */}
         <section className="overflow-hidden rounded-2xl border border-[#800000]/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-6 dark:border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 p-6 dark:border-white/10">
 
             <div>
               <h2 className="text-xl font-extrabold">
                 User Management
               </h2>
 
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
                 View accounts registered on the platform.
               </p>
             </div>
@@ -168,14 +168,14 @@ export default function AdminDashboard({ user }) {
           )}
 
           {loading ? (
-            <div className="p-12 text-center text-sm text-slate-500">
+            <div className="p-12 text-center text-sm text-stone-500">
               Loading registered users...
             </div>
           ) : !error && users.length === 0 ? (
             <div className="p-12 text-center">
-              <Users className="mx-auto mb-3 text-slate-400" size={35} />
+              <Users className="mx-auto mb-3 text-stone-400" size={35} />
               <p className="font-semibold">No registered users found.</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-stone-500">
                 Registered accounts will appear here.
               </p>
             </div>
@@ -191,14 +191,14 @@ export default function AdminDashboard({ user }) {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                <tbody className="divide-y divide-stone-100 dark:divide-white/10">
                   {users.map((account) => (
                     <tr key={account.id}>
                       <td className="px-6 py-4 font-semibold">
                         {account.full_name || 'Unnamed User'}
                       </td>
 
-                      <td className="px-6 py-4 text-slate-500 dark:text-slate-300">
+                      <td className="px-6 py-4 text-stone-500 dark:text-stone-300">
                         {account.email}
                       </td>
 
@@ -207,7 +207,7 @@ export default function AdminDashboard({ user }) {
                           className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
                             account.role === 'admin'
                               ? 'bg-[#F5D76E]/30 text-[#800000] dark:text-[#F5D76E]'
-                              : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+                              : 'bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300'
                           }`}
                         >
                           {account.role || 'student'}

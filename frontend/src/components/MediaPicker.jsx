@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Upload, Trash2, Plus } from 'lucide-react'
 
 const box =
-  'mt-2 w-full rounded-xl border border-slate-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20'
+  'mt-2 w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20'
 
 function Thumb({ file }) {
   const url = useMemo(
@@ -40,7 +40,7 @@ export default function MediaPicker({ items, setItems, links, setLinks }) {
     <div className="space-y-5">
       <section className="rounded-xl border border-[#800000]/20 p-4 dark:border-white/15">
         <h3 className="font-bold">Photos, videos and documents</h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-stone-500">
           Up to 10 files. Images, MP4/WebM videos, PDF, Word, PowerPoint or ZIP (100 MB each).
         </p>
 
@@ -50,7 +50,7 @@ export default function MediaPicker({ items, setItems, links, setLinks }) {
         </label>
 
         {items.map((item, i) => (
-          <div key={i} className="mt-4 flex gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5">
+          <div key={i} className="mt-4 flex gap-3 rounded-xl bg-stone-50 p-3 dark:bg-white/5">
             <Thumb file={item.file} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
@@ -80,7 +80,7 @@ export default function MediaPicker({ items, setItems, links, setLinks }) {
         <h3 className="font-bold">Extra links (YouTube, Google Drive, Figma...)</h3>
 
         {links.map((link, i) => (
-          <div key={i} className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5">
+          <div key={i} className="mt-3 rounded-xl bg-stone-50 p-3 dark:bg-white/5">
             <input
               type="url"
               value={link.url}

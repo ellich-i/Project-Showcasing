@@ -93,7 +93,7 @@ export default function ProjectsPage() {
   })
 
   return (
-    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-slate-900 dark:bg-[#180909] dark:text-white sm:px-6">
+    <main className="min-h-screen bg-[#fffaf0] px-4 py-10 text-stone-900 dark:bg-[#180909] dark:text-white sm:px-6">
       <div className="mx-auto max-w-7xl">
 
         {/* Header */}
@@ -107,7 +107,7 @@ export default function ProjectsPage() {
               Project Showcase
             </h1>
 
-            <p className="mt-2 text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-stone-500 dark:text-stone-400">
               Explore projects submitted by our student community.
             </p>
           </div>
@@ -124,7 +124,7 @@ export default function ProjectsPage() {
         <div className="mb-8 grid gap-4 md:grid-cols-[1fr_230px]">
           <div className="relative">
             <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
               size={19}
             />
 
@@ -132,14 +132,14 @@ export default function ProjectsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search projects, students, or technologies..."
-              className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 outline-none focus:border-[#800000] dark:border-white/10 dark:bg-[#2b1717]"
+              className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-11 pr-4 outline-none focus:border-[#800000] dark:border-white/10 dark:bg-[#2b1717]"
             />
           </div>
 
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-[#800000] dark:border-white/10 dark:bg-[#2b1717]"
+            className="rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-[#800000] dark:border-white/10 dark:bg-[#2b1717]"
           >
             {categories.map((item) => (
               <option key={item} value={item}>
@@ -161,15 +161,15 @@ export default function ProjectsPage() {
 
         {/* Loading */}
         {loading ? (
-          <div className="py-16 text-center text-slate-500">
+          <div className="py-16 text-center text-stone-500">
             Loading projects...
           </div>
         ) : filteredProjects.length === 0 ? (
 
           /* Empty State */
-          <div className="rounded-2xl border border-dashed border-slate-300 p-12 text-center dark:border-white/20">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-12 text-center dark:border-white/20">
             <FolderOpen
-              className="mx-auto mb-4 text-slate-400"
+              className="mx-auto mb-4 text-stone-400"
               size={42}
             />
 
@@ -177,7 +177,7 @@ export default function ProjectsPage() {
               No projects found
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-stone-500">
               {projects.length === 0
                 ? 'Approved student projects will appear here.'
                 : 'Try another search term or category.'}
@@ -198,7 +198,7 @@ export default function ProjectsPage() {
                   <img
                     src={imageUrl(project.cover_image)}
                     alt={`${project.title} cover`}
-                    className="h-52 w-full bg-slate-100 object-cover dark:bg-black/20"
+                    className="h-52 w-full bg-stone-100 object-cover dark:bg-black/20"
                   />
                 ) : (
                   <div className="grid h-52 place-items-center bg-[#800000]/5 text-[#800000] dark:bg-white/5 dark:text-[#F5D76E]">
@@ -221,12 +221,12 @@ export default function ProjectsPage() {
                   </h2>
 
                   {/* Description */}
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-stone-500 dark:text-stone-400">
                     {project.description}
                   </p>
 
                   {/* Student */}
-                  <p className="mt-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <p className="mt-4 text-xs font-semibold text-stone-500 dark:text-stone-400">
                     Submitted by {project.student_name || 'Student'}
                   </p>
 
@@ -237,7 +237,7 @@ export default function ProjectsPage() {
                         {project.technologies.map((technology) => (
                           <span
                             key={technology}
-                            className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                            className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs text-stone-600 dark:bg-white/10 dark:text-stone-300"
                           >
                             {technology}
                           </span>
@@ -246,7 +246,7 @@ export default function ProjectsPage() {
                     )}
 
                   {/* Project Links */}
-                  <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+                  <div className="mt-5 flex flex-wrap gap-3 border-t border-stone-100 pt-4 dark:border-white/10">
 
                     {project.project_url && (
                       <a

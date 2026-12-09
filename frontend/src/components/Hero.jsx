@@ -44,7 +44,7 @@ export default function Hero() {
 
         <div className="grid grid-cols-3 gap-4">
           {/* Code window */}
-          <div className="col-span-3 overflow-hidden rounded-2xl border border-white/15 bg-[#0b1220]/80 backdrop-blur-sm">
+          <div className="col-span-3 overflow-hidden rounded-2xl border border-white/15 bg-[#1a1517]/80 backdrop-blur-sm">
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
               <span className="h-3 w-3 rounded-full bg-red-400" />
               <span className="h-3 w-3 rounded-full bg-yellow-400" />
@@ -55,7 +55,7 @@ export default function Hero() {
             </div>
             <pre className="overflow-x-auto p-5 font-[var(--font-code)] text-xs leading-6 sm:text-sm">
               <code>
-                <span className="text-tech-400">const</span> project = {'{'}
+                <span className="text-accent-400">const</span> project = {'{'}
                 {'\n'}  stack: [<span className="text-[#F5D76E]">'React'</span>, <span className="text-[#F5D76E]">'Node'</span>, <span className="text-[#F5D76E]">'PostgreSQL'</span>],
                 {'\n'}  course: <span className="text-[#F5D76E]">'BSIT'</span>,
                 {'\n'}  status: <span className="text-[#F5D76E]">'deployed'</span>
@@ -65,17 +65,17 @@ export default function Hero() {
           </div>
 
           <div className="rounded-2xl border border-white/15 bg-white/10 p-5">
-            <FolderOpen size={26} className="text-tech-400" />
+            <FolderOpen size={26} className="text-accent-400" />
             <p className="mt-3 text-lg font-extrabold">Projects</p>
             <p className="mt-1 text-xs text-white/70">BSIT works</p>
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/10 p-5">
-            <Users size={26} className="text-tech-400" />
+            <Users size={26} className="text-accent-400" />
             <p className="mt-3 text-lg font-extrabold">Students</p>
             <p className="mt-1 text-xs text-white/70">BSIT developers</p>
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/10 p-5">
-            <Layers size={26} className="text-tech-400" />
+            <Layers size={26} className="text-accent-400" />
             <p className="mt-3 text-lg font-extrabold">Tech Stack</p>
             <p className="mt-1 text-xs text-white/70">Tools used</p>
           </div>

@@ -21,12 +21,12 @@ const categories = [
 
 export default function Categories() {
   return (
-    <section className="border-y border-slate-200 bg-white py-16 dark:border-slate-800 dark:bg-navy-900/40">
+    <section className="border-y border-stone-200 bg-white py-16 dark:border-stone-800 dark:bg-stone-900/40">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <h2 className="tech-heading text-2xl font-bold text-slate-900 dark:text-white">
+        <h2 className="tech-heading text-2xl font-bold text-stone-900 dark:text-white">
           Browse BSIT Projects by Category
         </h2>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-stone-600 dark:text-stone-400">
           Find projects by the kind of system, app, or technology they use.
         </p>
 
@@ -35,16 +35,16 @@ export default function Categories() {
             <Link
               key={name}
               to={`/projects?category=${encodeURIComponent(name)}`}
-              className="tech-card flex items-center gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+              className="tech-card flex items-center gap-3 rounded-xl border border-stone-200 p-4 dark:border-stone-800"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-slate-800 dark:text-tech-400">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-stone-800 dark:text-accent-400">
                 <Icon size={20} />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                <span className="block truncate text-sm font-semibold text-stone-900 dark:text-white">
                   {name}
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-stone-500 dark:text-stone-400">
                   {count} projects
                 </span>
               </span>

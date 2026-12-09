@@ -26,10 +26,10 @@
   --color-accent-950: #3d2c06;
 
   /* Older colors (still used by some pages) */
-  --color-navy-900: #111a2e;
-  --color-navy-950: #0b1220;
-  --color-tech-400: #22d3ee;
-  --color-tech-500: #06b6d4;
+  --color-navy-900: #241e20;
+  --color-navy-950: #1a1517;
+  --color-tech-400: #e5b32f;
+  --color-tech-500: #c99a1f;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
@@ -49,8 +49,8 @@
   --pup-maroon: #800000;
   --pup-maroon-dark: #5a0000;
   --pup-gold: #e5b32f;
-  --tech-cyan: #22d3ee;
-  --tech-navy: #0b1220;
+  --tech-cyan: #e5b32f;
+  --tech-navy: #1a1517;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -88,11 +88,11 @@
 
 .tech-hero {
   background:
-    linear-gradient(rgba(34, 211, 238, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(229, 179, 47, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229, 179, 47, 0.07) 1px, transparent 1px),
     linear-gradient(135deg, var(--pup-maroon-dark), var(--pup-maroon) 60%, #3a0a1a);
   background-size: 32px 32px, 32px 32px, 100% 100%;
-  box-shadow: 0 0 40px rgba(34, 211, 238, 0.15);
+  box-shadow: 0 10px 30px rgba(74, 0, 0, 0.25);
 }
 
 .tech-tag {
@@ -100,10 +100,16 @@
   padding: 2px 10px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--tech-cyan);
-  background: rgba(34, 211, 238, 0.1);
-  border: 1px solid rgba(34, 211, 238, 0.35);
+  color: #800000;
+  background: rgba(128, 0, 0, 0.08);
+  border: 1px solid rgba(128, 0, 0, 0.25);
   border-radius: 999px;
+}
+
+.dark .tech-tag {
+  color: #ecc44f;
+  background: rgba(229, 179, 47, 0.12);
+  border-color: rgba(229, 179, 47, 0.35);
 }
 
 .tech-card {
@@ -169,3 +175,27 @@
 
 .app-content { transition: padding 0.2s ease; }
 .sb-divider { display: none; }
+
+/* ===== No-blue browser defaults ===== */
+:root {
+  accent-color: #800000;
+}
+
+::selection {
+  background: rgba(128, 0, 0, 0.2);
+}
+
+.dark ::selection {
+  background: rgba(229, 179, 47, 0.3);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition: background-color 9999s ease-out 0s;
+}
