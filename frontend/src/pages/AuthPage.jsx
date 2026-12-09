@@ -58,7 +58,7 @@ export default function AuthPage({ register = false, onLogin }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // 'student' or 'teacher' (only used on the Register page)
+  // 'student' or 'teacher' (Register at Login)
   const [accountType, setAccountType] = useState('student')
 
   const [form, setForm] = useState({
@@ -75,7 +75,7 @@ export default function AuthPage({ register = false, onLogin }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const isTeacher = register && accountType === 'teacher'
+  const isTeacher = accountType === 'teacher'
 
   const field =
     'mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60'
@@ -95,7 +95,7 @@ export default function AuthPage({ register = false, onLogin }) {
       return
     }
 
-    if (register && !isTeacher && (!form.year_level || !form.section)) {
+    if (!isTeacher && (!form.year_level || !form.section)) {
       setError('Please choose your year level and section.')
       return
     }
@@ -105,7 +105,16 @@ export default function AuthPage({ register = false, onLogin }) {
     try {
       const { full_name, email, password } = form
 
-      let body = { email, password }
+      // LOGIN: ipinapadala rin kung student o teacher (at year/section)
+      let body = isTeacher
+        ? { email, password, account_type: 'teacher' }
+        : {
+            email,
+            password,
+            account_type: 'student',
+            year_level: Number(form.year_level),
+            section: form.section,
+          }
 
       if (register) {
         body = isTeacher
@@ -150,6 +159,66 @@ export default function AuthPage({ register = false, onLogin }) {
         ? 'bg-primary text-white shadow-sm'
         : 'text-ink-muted hover:text-ink'
     }`
+
+  // Year level buttons (ginagamit sa Register at Login)
+  const yearField = (
+    <div>
+      <p className={label}>Year level</p>
+      <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+        {YEARS.map((year) => {
+          const selected = Number(form.year_level) === year.value
+
+          return (
+            <button
+              key={year.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() =>
+                setForm({
+                  ...form,
+                  year_level: year.value,
+                  section: '',
+                })
+              }
+              className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${
+                selected
+                  ? 'border-primary bg-primary text-white shadow-sm'
+                  : 'border-line bg-surface text-ink hover:border-primary/50'
+              }`}
+            >
+              {year.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+
+  // Section dropdown (BSIT 1-1, 1-2, ...)
+  const sectionField = (
+    <label className={label}>
+      Section
+      <select
+        className={field}
+        name="section"
+        value={form.section}
+        onChange={update}
+        disabled={!form.year_level}
+        required
+      >
+        <option value="">
+          {form.year_level ? 'Choose your section' : 'Choose year level first'}
+        </option>
+
+        {form.year_level &&
+          sectionsFor(form.year_level).map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+      </select>
+    </label>
+  )
 
   // Password input na may eye button
   const passwordInput = (id, name, placeholder, autoComplete, minLength) => (
@@ -279,7 +348,7 @@ export default function AuthPage({ register = false, onLogin }) {
           <p className="mt-1.5 text-sm text-ink-muted">
             {register
               ? 'Use your real details so your account can be verified by your teachers.'
-              : 'Sign in to access the BSIT Project Showcase. Students and teachers sign in here.'}
+              : 'Choose your account type, then sign in to the BSIT Project Showcase.'}
           </p>
 
           {/* Success message after registering */}
@@ -302,32 +371,38 @@ export default function AuthPage({ register = false, onLogin }) {
             </p>
           )}
 
-          {/* Student / Teacher switch (Register page only) */}
-          {register && (
-            <div className="mt-5 flex gap-1 rounded-xl border border-line bg-surface-muted p-1">
-              <button
-                type="button"
-                onClick={() => setAccountType('student')}
-                className={tabClass(accountType === 'student')}
-              >
-                <GraduationCap size={16} />
-                BSIT Student
-              </button>
+          {/* Student / Teacher switch (Register at Login) */}
+          <div className="mt-5 flex gap-1 rounded-xl border border-line bg-surface-muted p-1">
+            <button
+              type="button"
+              onClick={() => setAccountType('student')}
+              className={tabClass(accountType === 'student')}
+            >
+              <GraduationCap size={16} />
+              BSIT Student
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setAccountType('teacher')}
-                className={tabClass(accountType === 'teacher')}
-              >
-                <ShieldCheck size={16} />
-                Teacher
-              </button>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setAccountType('teacher')}
+              className={tabClass(accountType === 'teacher')}
+            >
+              <ShieldCheck size={16} />
+              Teacher
+            </button>
+          </div>
 
           <form onSubmit={submit} className="mt-5 space-y-4">
 
-            {/* ---------- PERSONAL DETAILS (register only) ---------- */}
+            {/* ---------- LOGIN: year level + section (student lang) ---------- */}
+            {!register && !isTeacher && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {yearField}
+                {sectionField}
+              </div>
+            )}
+
+            {/* ---------- REGISTER: PERSONAL DETAILS ---------- */}
             {register && (
               <div className="space-y-3">
                 <GroupTitle icon={UserRound}>Personal details</GroupTitle>
@@ -366,62 +441,8 @@ export default function AuthPage({ register = false, onLogin }) {
                   {/* Student: year level + section magkatabi */}
                   {!isTeacher && (
                     <>
-                      <div>
-                        <p className={label}>Year level</p>
-                        <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-                          {YEARS.map((year) => {
-                            const selected =
-                              Number(form.year_level) === year.value
-
-                            return (
-                              <button
-                                key={year.value}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() =>
-                                  setForm({
-                                    ...form,
-                                    year_level: year.value,
-                                    section: '',
-                                  })
-                                }
-                                className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${
-                                  selected
-                                    ? 'border-primary bg-primary text-white shadow-sm'
-                                    : 'border-line bg-surface text-ink hover:border-primary/50'
-                                }`}
-                              >
-                                {year.label}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-
-                      <label className={label}>
-                        Section
-                        <select
-                          className={field}
-                          name="section"
-                          value={form.section}
-                          onChange={update}
-                          disabled={!form.year_level}
-                          required
-                        >
-                          <option value="">
-                            {form.year_level
-                              ? 'Choose your section'
-                              : 'Choose year level first'}
-                          </option>
-
-                          {form.year_level &&
-                            sectionsFor(form.year_level).map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
+                      {yearField}
+                      {sectionField}
                     </>
                   )}
                 </div>
@@ -435,7 +456,7 @@ export default function AuthPage({ register = false, onLogin }) {
               </div>
             )}
 
-            {/* ---------- CONTACT ---------- */}
+            {/* ---------- CONTACT / EMAIL ---------- */}
             <div className={register ? 'space-y-3 border-t border-line pt-4' : ''}>
               {register && <GroupTitle icon={Mail}>Contact</GroupTitle>}
 
@@ -454,7 +475,7 @@ export default function AuthPage({ register = false, onLogin }) {
               </label>
             </div>
 
-            {/* ---------- ACCOUNT SECURITY ---------- */}
+            {/* ---------- PASSWORD ---------- */}
             <div className={register ? 'space-y-3 border-t border-line pt-4' : ''}>
               {register && <GroupTitle icon={Lock}>Account security</GroupTitle>}
 
@@ -502,7 +523,9 @@ export default function AuthPage({ register = false, onLogin }) {
                   ? isTeacher
                     ? 'Create teacher account'
                     : 'Create student account'
-                  : 'Sign in'}
+                  : isTeacher
+                    ? 'Sign in as teacher'
+                    : 'Sign in as student'}
             </button>
           </form>
 
