@@ -80,14 +80,18 @@ router.post('/register', limiter, async (req, res, next) => {
   let role = 'student'
   let year = null
   let sectionValue = null
+  let teacherCode = ''
 
   if (isTeacher) {
-    // Teacher accounts need the secret code from backend/.env (TEACHER_ACCESS_CODE)
-    const expected = process.env.TEACHER_ACCESS_CODE
+    // Codes look like K7P2-9XQM. Ignore capital letters, spaces and dashes.
+    teacherCode =
+      typeof teacher_code === 'string'
+        ? teacher_code.toUpperCase().replace(/[^A-Z0-9]/g, '')
+        : ''
 
-    if (!expected || teacher_code !== expected) {
+    if (teacherCode.length !== 8) {
       return res.status(403).json({
-        message: 'Invalid teacher access code.',
+        message: 'Invalid or expired teacher access code.',
       })
     }
 
@@ -113,7 +117,29 @@ router.post('/register', limiter, async (req, res, next) => {
     sectionValue = section
   }
 
+  let claimedCodeId = null
+  let createdUserId = null
+
   try {
+    // Teachers: use up their one-time code. One query does the check AND the
+    // marking, so two people can never use the same code at the same time.
+    if (isTeacher) {
+      const claimed = await pool.query(
+        `UPDATE teacher_codes SET used_at = NOW()
+         WHERE code = $1 AND used_at IS NULL AND expires_at > NOW()
+         RETURNING id`,
+        [teacherCode]
+      )
+
+      if (!claimed.rows.length) {
+        return res.status(403).json({
+          message: 'Invalid or expired teacher access code.',
+        })
+      }
+
+      claimedCodeId = claimed.rows[0].id
+    }
+
     const hash = await bcrypt.hash(password, 12)
 
     const result = await pool.query(
@@ -123,11 +149,33 @@ router.post('/register', limiter, async (req, res, next) => {
       [full_name.trim(), email.trim().toLowerCase(), hash, role, year, sectionValue]
     )
 
+    createdUserId = result.rows[0].id
+
+    // Remember who used the code
+    if (claimedCodeId) {
+      await pool.query(
+        'UPDATE teacher_codes SET used_by = $1 WHERE id = $2',
+        [createdUserId, claimedCodeId]
+      )
+    }
+
     res.status(201).json({
       message: 'Registration successful.',
       user: result.rows[0],
     })
   } catch (error) {
+    // The account was not created, so give the code back
+    if (claimedCodeId && !createdUserId) {
+      try {
+        await pool.query(
+          'UPDATE teacher_codes SET used_at = NULL, used_by = NULL WHERE id = $1',
+          [claimedCodeId]
+        )
+      } catch {
+        // ignore: the original error is what matters
+      }
+    }
+
     if (error.code === '23505') {
       return res.status(409).json({
         message: 'Email is already registered.',
