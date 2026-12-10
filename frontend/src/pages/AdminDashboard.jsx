@@ -84,6 +84,9 @@ export default function AdminDashboard({ user }) {
   const [rejectingId, setRejectingId] = useState(null)
   const [reason, setReason] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [userMessage, setUserMessage] = useState('')
+  const [userActionError, setUserActionError] = useState('')
+  const [userBusyId, setUserBusyId] = useState(null)
 
   async function loadUsers() {
     setLoading(true)
@@ -157,6 +160,50 @@ export default function AdminDashboard({ user }) {
     }
   }
 
+  async function changeAccountStatus(id, status) {
+    setUserBusyId(id)
+    setUserMessage('')
+    setUserActionError('')
+
+    try {
+      const data = await adminRequest(`/api/users/admin/users/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
+
+      setUserMessage(data.message || 'Account updated.')
+      await loadUsers()
+    } catch (err) {
+      setUserActionError(friendly(err))
+    } finally {
+      setUserBusyId(null)
+    }
+  }
+
+  async function deleteAccount(id, name) {
+    const ok = window.confirm(
+      `Delete the account of "${name}"?\n\nTheir projects will stay and show "Former member". Their name, email and profile are removed. This cannot be undone.`
+    )
+    if (!ok) return
+
+    setUserBusyId(id)
+    setUserMessage('')
+    setUserActionError('')
+
+    try {
+      const data = await adminRequest(`/api/users/admin/users/${id}`, {
+        method: 'DELETE',
+      })
+
+      setUserMessage(data.message || 'Account deleted.')
+      await Promise.all([loadUsers(), loadProjects()])
+    } catch (err) {
+      setUserActionError(friendly(err))
+    } finally {
+      setUserBusyId(null)
+    }
+  }
+
   useEffect(() => {
     loadUsers()
     loadProjects()
@@ -224,9 +271,8 @@ export default function AdminDashboard({ user }) {
                     {label}
                   </p>
                   <p
-                    className={`mt-2 font-black text-[#800000] dark:text-[#F5D76E] ${
-                      small ? 'text-2xl' : 'text-4xl'
-                    }`}
+                    className={`mt-2 font-black text-[#800000] dark:text-[#F5D76E] ${small ? 'text-2xl' : 'text-4xl'
+                      }`}
                   >
                     {value}
                   </p>
@@ -268,11 +314,10 @@ export default function AdminDashboard({ user }) {
                 key={tab.value}
                 type="button"
                 onClick={() => setStatusFilter(tab.value)}
-                className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
-                  statusFilter === tab.value
-                    ? 'bg-[#800000] text-white'
-                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-200'
-                }`}
+                className={`rounded-lg px-4 py-2 text-sm font-bold transition ${statusFilter === tab.value
+                  ? 'bg-[#800000] text-white'
+                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-200'
+                  }`}
               >
                 {tab.label} ({counts[tab.value]})
               </button>
@@ -324,7 +369,9 @@ export default function AdminDashboard({ user }) {
                       </div>
 
                       <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                        by {p.student_name} ({p.author_role}) · {p.student_email}
+                        by {p.student_name || 'Former member'}
+                        {p.author_role ? ` (${p.author_role})` : ''}
+                        {p.student_email ? ` · ${p.student_email}` : ''}
                         {p.project_type ? ` · ${projectTypeLabel(p.project_type)}` : ''}
                         {p.category ? ` · ${p.category}` : ''}
                       </p>
@@ -444,7 +491,7 @@ export default function AdminDashboard({ user }) {
             <div>
               <h2 className="text-xl font-extrabold">User Management</h2>
               <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                View accounts registered on the platform.
+                Suspend, reactivate, or delete accounts.
               </p>
             </div>
 
@@ -458,6 +505,18 @@ export default function AdminDashboard({ user }) {
               Refresh
             </button>
           </div>
+
+          {userMessage && (
+            <p role="status" className="m-5 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+              {userMessage}
+            </p>
+          )}
+
+          {userActionError && (
+            <p role="alert" className="m-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {userActionError}
+            </p>
+          )}
 
           {error && (
             <div className="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -474,45 +533,96 @@ export default function AdminDashboard({ user }) {
             <div className="p-12 text-center">
               <Users className="mx-auto mb-3 text-stone-400" size={35} />
               <p className="font-semibold">No registered users found.</p>
-              <p className="mt-1 text-sm text-stone-500">
-                Registered accounts will appear here.
-              </p>
             </div>
           ) : users.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-[#800000]/5 text-[#800000] dark:bg-white/5 dark:text-[#F5D76E]">
                   <tr>
                     <th className="px-6 py-4 font-bold">Name</th>
                     <th className="px-6 py-4 font-bold">Email</th>
                     <th className="px-6 py-4 font-bold">Role</th>
+                    <th className="px-6 py-4 font-bold">Status</th>
+                    <th className="px-6 py-4 font-bold">Actions</th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-stone-100 dark:divide-white/10">
-                  {users.map((account) => (
-                    <tr key={account.id}>
-                      <td className="px-6 py-4 font-semibold">
-                        {account.full_name || 'Unnamed User'}
-                      </td>
+                  {users.map((account) => {
+                    const isSelf = account.id === user?.id
+                    const suspended = (account.status || 'active') === 'suspended'
 
-                      <td className="px-6 py-4 text-stone-500 dark:text-stone-300">
-                        {account.email}
-                      </td>
+                    return (
+                      <tr key={account.id}>
+                        <td className="px-6 py-4 font-semibold">
+                          {account.full_name || 'Unnamed User'}
+                        </td>
 
-                      <td className="px-6 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-                            account.role === 'admin'
+                        <td className="px-6 py-4 text-stone-500 dark:text-stone-300">
+                          {account.email}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${account.role === 'admin'
                               ? 'bg-[#F5D76E]/30 text-[#800000] dark:text-[#F5D76E]'
                               : 'bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300'
-                          }`}
-                        >
-                          {account.role || 'student'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                              }`}
+                          >
+                            {account.role || 'student'}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${suspended
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-green-100 text-green-700'
+                              }`}
+                          >
+                            {suspended ? 'suspended' : 'active'}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          {isSelf || account.role === 'admin' ? (
+                            <span className="text-xs text-stone-400">—</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {suspended ? (
+                                <button
+                                  type="button"
+                                  onClick={() => changeAccountStatus(account.id, 'active')}
+                                  disabled={userBusyId === account.id}
+                                  className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                                >
+                                  Reactivate
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => changeAccountStatus(account.id, 'suspended')}
+                                  disabled={userBusyId === account.id}
+                                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                                >
+                                  Suspend
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => deleteAccount(account.id, account.full_name)}
+                                disabled={userBusyId === account.id}
+                                className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

@@ -97,7 +97,7 @@ router.put('/avatar', (req, res, next) => {
 
       res.json({ message: 'Profile picture updated.', user: result.rows[0] })
     } catch (dbError) {
-      fs.unlink(req.file.path, () => {})
+      fs.unlink(req.file.path, () => { })
       next(dbError)
     }
   })
@@ -151,11 +151,98 @@ router.put('/password', async (req, res, next) => {
 router.get('/admin/users', requireAdmin, async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, full_name, email, role, avatar_url, bio, created_at
+      `SELECT id, full_name, email, role, status, avatar_url, bio, created_at
        FROM users ORDER BY created_at DESC`
     )
 
     res.json({ users: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: suspend or reactivate an account
+router.patch('/admin/users/:id/status', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    const { status } = req.body || {}
+
+    if (!Number.isInteger(id) || !['active', 'suspended'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot change your own account.' })
+    }
+
+    const found = await pool.query('SELECT role FROM users WHERE id = $1', [id])
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    if (found.rows[0].role === 'admin') {
+      return res.status(400).json({
+        message: 'Administrator accounts cannot be suspended.',
+      })
+    }
+
+    const result = await pool.query(
+      `UPDATE users SET status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, full_name, email, role, status`,
+      [status, id]
+    )
+
+    res.json({
+      message: status === 'suspended' ? 'Account suspended.' : 'Account reactivated.',
+      user: result.rows[0],
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: delete an account. Their projects are KEPT (the owner becomes empty).
+router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot delete your own account.' })
+    }
+
+    const found = await pool.query(
+      'SELECT role, avatar_url FROM users WHERE id = $1',
+      [id]
+    )
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    if (found.rows[0].role === 'admin') {
+      return res.status(400).json({
+        message: 'Administrator accounts cannot be deleted.',
+      })
+    }
+
+    // The database sets projects.user_id to empty, so the projects stay
+    await pool.query('DELETE FROM users WHERE id = $1', [id])
+
+    // Remove the profile picture file too
+    const avatar = found.rows[0].avatar_url
+    if (avatar) {
+      fs.unlink(path.join(__dirname, '../..', avatar), () => {})
+    }
+
+    res.json({
+      message: 'Account deleted. Their projects were kept as "Former member".',
+    })
   } catch (error) {
     next(error)
   }

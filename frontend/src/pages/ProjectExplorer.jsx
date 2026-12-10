@@ -19,7 +19,7 @@ function normalize(p) {
     category: p.category || '',
     tech: p.technologies || [],
     cover: fileUrl(p.cover_image),
-    student: p.student_name || '',
+    student: p.student_name || 'Former member',
     projectType: p.project_type || '',
     authorRole: p.author_role || '',
   }
@@ -101,8 +101,8 @@ export default function ProjectExplorer() {
             type="button"
             onClick={() => setAuthor(tab.value)}
             className={`rounded-lg px-4 py-2 text-sm font-bold transition ${author === tab.value
-                ? 'bg-[#800000] text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
+              ? 'bg-[#800000] text-white shadow-sm'
+              : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
               }`}
           >
             {tab.label}
@@ -187,7 +187,7 @@ export default function ProjectExplorer() {
               )}
 
               <div className="p-5">
-                                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {p.category && (
                     <p className="text-xs font-bold uppercase tracking-widest text-[#800000] dark:text-[#F5D76E]">
                       {p.category}
@@ -204,7 +204,7 @@ export default function ProjectExplorer() {
 
                 {p.student && (
                   <p className="mt-1 text-sm opacity-70">                  by {p.student}
-                  {p.authorRole && p.authorRole !== 'student' ? ' · Faculty' : ''}</p>
+                    {p.authorRole && p.authorRole !== 'student' ? ' · Faculty' : ''}</p>
                 )}
 
                 <p className="mt-3 line-clamp-3 text-sm opacity-80">
