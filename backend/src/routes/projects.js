@@ -66,6 +66,17 @@ const PROJECT_TYPES = [
   'teaching_material',
 ]
 
+// Admins manage the platform and do not submit projects
+function blockAdmin(req, res, next) {
+  if (req.user.role === 'admin') {
+    return res.status(403).json({
+      message: 'Administrators cannot submit projects.',
+    })
+  }
+
+  next()
+}
+
 // Returns an error message, or null if both labels are OK
 function checkLabels(category, projectType) {
   if (category && !CATEGORIES.includes(category)) {
@@ -96,7 +107,7 @@ function parseTechnologies(value) {
 function removeCoverFile(coverPath) {
   if (!coverPath) return
   const filePath = path.join(__dirname, '../..', coverPath)
-  fs.unlink(filePath, () => {})
+  fs.unlink(filePath, () => { })
 }
 
 // View approved projects. Optional filter: ?author=students or ?author=teachers
@@ -130,7 +141,7 @@ router.get('/mine', async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT id, user_id, title, description, category, project_type, technologies,
-              cover_image, project_url, github_url, status, created_at
+                            cover_image, project_url, github_url, status, rejection_reason, created_at
        FROM projects
        WHERE user_id = $1
        ORDER BY created_at DESC`,
@@ -144,7 +155,7 @@ router.get('/mine', async (req, res, next) => {
 })
 
 // Submit a project (students and teachers).
-router.post('/', upload.single('cover_image'), async (req, res, next) => {
+router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next) => {
   try {
     const {
       title,
@@ -247,12 +258,18 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
 
     const technologies = parseTechnologies(req.body.technologies)
 
+        // If the owner edits a REJECTED project, it goes back to pending (resubmitted)
+    const resubmit = isOwner && !isAdmin && project.status === 'rejected'
+    const newStatus = resubmit ? 'pending' : project.status
+    const newReason = resubmit ? null : project.rejection_reason
+
     const result = await pool.query(
       `UPDATE projects
        SET title = $1, description = $2, category = $3, project_type = $4,
            technologies = $5, cover_image = $6, project_url = $7,
-           github_url = $8, updated_at = NOW()
-       WHERE id = $9
+           github_url = $8, status = $9, rejection_reason = $10,
+           updated_at = NOW()
+       WHERE id = $11
        RETURNING *`,
       [
         title.trim(),
@@ -263,6 +280,8 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
         coverImage,
         project_url?.trim() || null,
         github_url?.trim() || null,
+        newStatus,
+        newReason,
         req.params.id,
       ]
     )
@@ -315,7 +334,8 @@ router.delete('/:id', async (req, res, next) => {
 router.get('/admin/all', requireAdmin, async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT p.*, u.full_name AS student_name, u.email AS student_email
+      `SELECT p.*, u.full_name AS student_name, u.email AS student_email,
+              u.role AS author_role
        FROM projects p
        JOIN users u ON u.id = p.user_id
        ORDER BY p.created_at DESC`
@@ -327,10 +347,10 @@ router.get('/admin/all', requireAdmin, async (req, res, next) => {
   }
 })
 
-// Admin: approve or reject a project.
+// Admin: approve or reject a project (a reason is required to reject).
 router.patch('/admin/:id/status', requireAdmin, async (req, res, next) => {
   try {
-    const { status } = req.body
+    const { status, reason } = req.body
 
     if (!['approved', 'rejected', 'pending'].includes(status)) {
       return res.status(400).json({
@@ -338,12 +358,26 @@ router.patch('/admin/:id/status', requireAdmin, async (req, res, next) => {
       })
     }
 
+    const cleanReason = typeof reason === 'string' ? reason.trim() : ''
+
+    if (status === 'rejected' && !cleanReason) {
+      return res.status(400).json({
+        message: 'Please give a reason for rejecting this project.',
+      })
+    }
+
+    if (cleanReason.length > 500) {
+      return res.status(400).json({
+        message: 'The reason must be 500 characters or fewer.',
+      })
+    }
+
     const result = await pool.query(
       `UPDATE projects
-       SET status = $1, updated_at = NOW()
-       WHERE id = $2
+       SET status = $1, rejection_reason = $2, updated_at = NOW()
+       WHERE id = $3
        RETURNING *`,
-      [status, req.params.id]
+      [status, status === 'rejected' ? cleanReason : null, req.params.id]
     )
 
     if (!result.rows.length) {
