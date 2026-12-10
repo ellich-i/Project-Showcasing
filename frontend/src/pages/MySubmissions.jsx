@@ -4,7 +4,9 @@ import {
   Plus, Pencil, Trash2, X, CheckCircle2, Clock, XCircle,
 } from 'lucide-react'
 import { apiGet, apiDelete, apiSendForm } from '../api'
-import { CATEGORIES, PROJECT_TYPES, projectTypeLabel } from '../data/projectLabels'
+import { CATEGORIES, PROJECT_TYPES, TECHNOLOGY_SUGGESTIONS, projectTypeLabel } from '../data/projectLabels'
+import SuggestionInput from '../components/SuggestionInput'
+import CollaboratorInput from '../components/CollaboratorInput'
 
 const STATUS = {
   approved: {
@@ -194,6 +196,7 @@ function EditModal({ project, onClose, onSaved }) {
     category: CATEGORIES.includes(project.category) ? project.category : '',
     project_type: project.project_type || '',
     technologies: (project.technologies || []).join(', '),
+    team_members: (project.team_members || []).join(', '),
     project_url: project.project_url || '',
     github_url: project.github_url || '',
   })
@@ -288,11 +291,20 @@ function EditModal({ project, onClose, onSaved }) {
 
           <label className="block text-sm font-semibold">
             Technologies (separate with commas)
-            <input
-              name="technologies"
+            <SuggestionInput
               value={form.technologies}
-              onChange={change}
+              onChange={(technologies) => setForm((prev) => ({ ...prev, technologies }))}
+              options={TECHNOLOGY_SUGGESTIONS}
               placeholder="React, Node.js, PostgreSQL"
+              className={inputClass}
+            />
+          </label>
+
+          <label className="block text-sm font-semibold">
+            Collaborators / Creators
+            <CollaboratorInput
+              value={form.team_members}
+              onChange={(team_members) => setForm((prev) => ({ ...prev, team_members }))}
               className={inputClass}
             />
           </label>

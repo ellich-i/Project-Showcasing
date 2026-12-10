@@ -83,6 +83,10 @@ export default function ProjectsPage() {
       (project.technologies || [])
         .join(' ')
         .toLowerCase()
+        .includes(term) ||
+      (project.team_members || [])
+        .join(' ')
+        .toLowerCase()
         .includes(term)
 
     const matchesCategory =
