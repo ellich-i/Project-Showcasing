@@ -74,6 +74,12 @@ export default function AuthPage({ register = false, onLogin }) {
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Count wrong password attempts (login page only)
+  const [failedAttempts, setFailedAttempts] = useState(0)
+
+  // Show the "contact the admin" notice after clicking Reset password
+  const [showResetNotice, setShowResetNotice] = useState(false)
+
 
   const isTeacher = accountType === 'teacher'
 
@@ -109,30 +115,30 @@ export default function AuthPage({ register = false, onLogin }) {
       let body = isTeacher
         ? { email, password, account_type: 'teacher' }
         : {
+          email,
+          password,
+          account_type: 'student',
+          year_level: Number(form.year_level),
+          section: form.section,
+        }
+
+      if (register) {
+        body = isTeacher
+          ? {
+            full_name,
+            email,
+            password,
+            account_type: 'teacher',
+            teacher_code: form.teacher_code,
+          }
+          : {
+            full_name,
             email,
             password,
             account_type: 'student',
             year_level: Number(form.year_level),
             section: form.section,
           }
-
-      if (register) {
-        body = isTeacher
-          ? {
-              full_name,
-              email,
-              password,
-              account_type: 'teacher',
-              teacher_code: form.teacher_code,
-            }
-          : {
-              full_name,
-              email,
-              password,
-              account_type: 'student',
-              year_level: Number(form.year_level),
-              section: form.section,
-            }
       }
 
       const data = await authRequest(register ? 'register' : 'login', body)
@@ -143,6 +149,11 @@ export default function AuthPage({ register = false, onLogin }) {
         onLogin(data.user)
       }
     } catch (err) {
+      // Count only real login failures, not network errors
+      if (!register && err.message !== 'Failed to fetch') {
+        setFailedAttempts((n) => n + 1)
+      }
+
       setError(
         err.message === 'Failed to fetch'
           ? 'Cannot connect to the server. Please check the backend.'
@@ -154,10 +165,9 @@ export default function AuthPage({ register = false, onLogin }) {
   }
 
   const tabClass = (active) =>
-    `flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${
-      active
-        ? 'bg-primary text-white shadow-sm'
-        : 'text-ink-muted hover:text-ink'
+    `flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${active
+      ? 'bg-primary text-white shadow-sm'
+      : 'text-ink-muted hover:text-ink'
     }`
 
   // Year level buttons (ginagamit sa Register at Login)
@@ -180,11 +190,10 @@ export default function AuthPage({ register = false, onLogin }) {
                   section: '',
                 })
               }
-              className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${
-                selected
+              className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${selected
                   ? 'border-primary bg-primary text-white shadow-sm'
                   : 'border-line bg-surface text-ink hover:border-primary/50'
-              }`}
+                }`}
             >
               {year.label}
             </button>
@@ -509,6 +518,28 @@ export default function AuthPage({ register = false, onLogin }) {
                 )}
               </div>
             </div>
+
+            {/* ---------- RESET PASSWORD (login only, after 2 failed tries) ---------- */}
+            {!register && failedAttempts >= 2 && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowResetNotice(true)}
+                  className="text-sm font-bold text-primary hover:underline dark:text-accent-400"
+                >
+                  Reset password
+                </button>
+
+                {showResetNotice && (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-line bg-surface-muted p-3 text-sm text-ink-muted"
+                  >
+                    Please contact your administrator to reset your password.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* ---------- SUBMIT ---------- */}
             <button
