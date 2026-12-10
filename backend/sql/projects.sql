@@ -43,3 +43,10 @@ ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type VARCHAR(30);
 
 -- Why a project was rejected (shown to the student)
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+
+
+-- Keep projects when an account is deleted (the owner shows as "Former member")
+ALTER TABLE projects ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_user_id_fkey;
+ALTER TABLE projects ADD CONSTRAINT projects_user_id_fkey
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;

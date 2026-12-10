@@ -125,7 +125,7 @@ router.get('/', async (req, res, next) => {
               p.technologies, p.cover_image, p.project_url, p.github_url,
               p.created_at, u.full_name AS student_name, u.role AS author_role
        FROM projects p
-       JOIN users u ON u.id = p.user_id
+       LEFT JOIN users u ON u.id = p.user_id
        WHERE p.status = 'approved' ${authorFilter}
        ORDER BY p.created_at DESC`
     )
@@ -337,7 +337,7 @@ router.get('/admin/all', requireAdmin, async (req, res, next) => {
       `SELECT p.*, u.full_name AS student_name, u.email AS student_email,
               u.role AS author_role
        FROM projects p
-       JOIN users u ON u.id = p.user_id
+       LEFT JOIN users u ON u.id = p.user_id
        ORDER BY p.created_at DESC`
     )
 

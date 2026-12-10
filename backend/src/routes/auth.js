@@ -162,7 +162,7 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      `SELECT id, full_name, email, password, role, year_level, section, avatar_url, bio
+      `SELECT id, full_name, email, password, role, status, year_level, section, avatar_url, bio
        FROM users WHERE email = $1`,
       [email.trim().toLowerCase()]
     )
@@ -189,6 +189,13 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
     if (isAdminAccount !== isAdminLogin) {
       return res.status(401).json({
         message: 'Invalid email or password.',
+      })
+    }
+    
+    // Suspended accounts cannot sign in (only shown after a correct password)
+    if (user.status !== 'active') {
+      return res.status(403).json({
+        message: 'This account is suspended. Please contact your administrator.',
       })
     }
 
