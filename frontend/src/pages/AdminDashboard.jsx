@@ -7,6 +7,7 @@ import {
   XCircle,
   Trash2,
   FolderOpen,
+  KeyRound,
 } from 'lucide-react'
 import { projectTypeLabel } from '../data/projectLabels'
 
@@ -69,6 +70,21 @@ function statusStyle(status) {
   return 'bg-amber-100 text-amber-800'
 }
 
+// Shows a saved code like "K7P2" "9XQM" as K7P2-9XQM
+function formatCode(code) {
+  return code && code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code
+}
+
+function formatDate(value) {
+  return value
+    ? new Date(value).toLocaleDateString('en-PH', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+    : ''
+}
+
 export default function AdminDashboard({ user }) {
   // Users
   const [users, setUsers] = useState([])
@@ -87,6 +103,13 @@ export default function AdminDashboard({ user }) {
   const [userMessage, setUserMessage] = useState('')
   const [userActionError, setUserActionError] = useState('')
   const [userBusyId, setUserBusyId] = useState(null)
+  const [tempPassword, setTempPassword] = useState(null)
+  const [codes, setCodes] = useState([])
+  const [codesLoading, setCodesLoading] = useState(true)
+  const [codeLabel, setCodeLabel] = useState('')
+  const [codeBusy, setCodeBusy] = useState(false)
+  const [codeMessage, setCodeMessage] = useState('')
+  const [codeError, setCodeError] = useState('')
 
   async function loadUsers() {
     setLoading(true)
@@ -204,9 +227,131 @@ export default function AdminDashboard({ user }) {
     }
   }
 
+  async function changeRole(id, role, name) {
+    const label = role === 'admin' ? 'an administrator' : 'a teacher'
+    if (!window.confirm(`Make "${name}" ${label}?`)) return
+
+    setUserBusyId(id)
+    setUserMessage('')
+    setUserActionError('')
+
+    try {
+      const data = await adminRequest(`/api/users/admin/users/${id}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      })
+
+      setUserMessage(data.message || 'Role updated.')
+      await loadUsers()
+    } catch (err) {
+      setUserActionError(friendly(err))
+    } finally {
+      setUserBusyId(null)
+    }
+  }
+
+  async function resetPassword(id, name) {
+    const ok = window.confirm(
+      `Create a temporary password for "${name}"?\n\nTheir current password will stop working.`
+    )
+    if (!ok) return
+
+    setUserBusyId(id)
+    setUserMessage('')
+    setUserActionError('')
+    setTempPassword(null)
+
+    try {
+      const data = await adminRequest(
+        `/api/users/admin/users/${id}/reset-password`,
+        { method: 'POST' }
+      )
+
+      setTempPassword({ name, value: data.temporary_password })
+    } catch (err) {
+      setUserActionError(friendly(err))
+    } finally {
+      setUserBusyId(null)
+    }
+  }
+
+  async function copyTempPassword() {
+    try {
+      await navigator.clipboard.writeText(tempPassword.value)
+      setUserMessage('Copied to clipboard.')
+    } catch {
+      setUserActionError('Could not copy. Please select it and copy by hand.')
+    }
+  }
+
+  async function loadCodes() {
+    setCodesLoading(true)
+
+    try {
+      const data = await adminRequest('/api/users/admin/teacher-codes')
+      setCodes(Array.isArray(data.codes) ? data.codes : [])
+    } catch (err) {
+      setCodeError(friendly(err))
+    } finally {
+      setCodesLoading(false)
+    }
+  }
+
+  async function createCode(e) {
+    e.preventDefault()
+    setCodeBusy(true)
+    setCodeMessage('')
+    setCodeError('')
+
+    try {
+      const data = await adminRequest('/api/users/admin/teacher-codes', {
+        method: 'POST',
+        body: JSON.stringify({ label: codeLabel }),
+      })
+
+      setCodeMessage(
+        `Code for ${data.code.label}: ${formatCode(data.code.code)} (valid for 7 days)`
+      )
+      setCodeLabel('')
+      await loadCodes()
+    } catch (err) {
+      setCodeError(friendly(err))
+    } finally {
+      setCodeBusy(false)
+    }
+  }
+
+  async function revokeCode(id, label) {
+    if (!window.confirm(`Revoke the code for "${label}"?`)) return
+
+    setCodeMessage('')
+    setCodeError('')
+
+    try {
+      const data = await adminRequest(`/api/users/admin/teacher-codes/${id}`, {
+        method: 'DELETE',
+      })
+
+      setCodeMessage(data.message || 'Code revoked.')
+      await loadCodes()
+    } catch (err) {
+      setCodeError(friendly(err))
+    }
+  }
+
+  async function copyCode(code) {
+    try {
+      await navigator.clipboard.writeText(formatCode(code))
+      setCodeMessage('Copied to clipboard.')
+    } catch {
+      setCodeError('Could not copy. Please select it and copy by hand.')
+    }
+  }
+
   useEffect(() => {
     loadUsers()
     loadProjects()
+    loadCodes()
   }, [])
 
   const counts = {
@@ -485,6 +630,136 @@ export default function AdminDashboard({ user }) {
           )}
         </section>
 
+        {/* Teacher access codes */}
+        <section className="mb-8 overflow-hidden rounded-2xl border border-[#800000]/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
+          <div className="border-b border-stone-200 p-6 dark:border-white/10">
+            <h2 className="flex items-center gap-2 text-xl font-extrabold">
+              <KeyRound size={20} /> Teacher Access Codes
+            </h2>
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+              Make one code per teacher. Each code works once and expires in 7 days.
+            </p>
+
+            <form onSubmit={createCode} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <input
+                value={codeLabel}
+                onChange={(e) => setCodeLabel(e.target.value)}
+                maxLength={100}
+                placeholder="Who is this code for? (e.g. Prof. Santos)"
+                className="flex-1 rounded-xl border border-stone-300 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-[#800000] dark:border-white/20"
+              />
+              <button
+                type="submit"
+                disabled={codeBusy || !codeLabel.trim()}
+                className="rounded-xl bg-[#800000] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#600000] disabled:opacity-50"
+              >
+                Generate code
+              </button>
+            </form>
+          </div>
+
+          {codeMessage && (
+            <p role="status" className="m-5 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+              {codeMessage}
+            </p>
+          )}
+
+          {codeError && (
+            <p role="alert" className="m-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {codeError}
+            </p>
+          )}
+
+          {codesLoading ? (
+            <div className="p-10 text-center text-sm text-stone-500">Loading codes...</div>
+          ) : codes.length === 0 ? (
+            <div className="p-10 text-center text-sm text-stone-500">
+              No codes yet. Generate one for a teacher above.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="bg-[#800000]/5 text-[#800000] dark:bg-white/5 dark:text-[#F5D76E]">
+                  <tr>
+                    <th className="px-6 py-4 font-bold">Code</th>
+                    <th className="px-6 py-4 font-bold">For</th>
+                    <th className="px-6 py-4 font-bold">Status</th>
+                    <th className="px-6 py-4 font-bold">Details</th>
+                    <th className="px-6 py-4 font-bold">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-stone-100 dark:divide-white/10">
+                  {codes.map((c) => {
+                    const dead = c.state !== 'active'
+
+                    return (
+                      <tr key={c.id}>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`font-mono text-base font-bold tracking-wider ${dead
+                                ? 'text-stone-400 line-through'
+                                : 'select-all text-[#800000] dark:text-[#F5D76E]'
+                              }`}
+                          >
+                            {formatCode(c.code)}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4 font-semibold">{c.label}</td>
+
+                        <td className="px-6 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${c.state === 'active'
+                                ? 'bg-green-100 text-green-700'
+                                : c.state === 'used'
+                                  ? 'bg-stone-200 text-stone-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                          >
+                            {c.state}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4 text-xs text-stone-500 dark:text-stone-400">
+                          {c.state === 'used'
+                            ? `Used by ${c.used_by_name || 'a former member'} on ${formatDate(c.used_at)}`
+                            : c.state === 'expired'
+                              ? `Expired ${formatDate(c.expires_at)}`
+                              : `Expires ${formatDate(c.expires_at)}`}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          {c.state === 'active' ? (
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => copyCode(c.code)}
+                                className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold hover:border-[#800000] dark:border-white/20"
+                              >
+                                Copy
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => revokeCode(c.id, c.label)}
+                                className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50"
+                              >
+                                Revoke
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-stone-400">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
         {/* User management */}
         <section className="overflow-hidden rounded-2xl border border-[#800000]/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 p-6 dark:border-white/10">
@@ -510,6 +785,41 @@ export default function AdminDashboard({ user }) {
             <p role="status" className="m-5 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
               {userMessage}
             </p>
+          )}
+
+          {tempPassword && (
+            <div
+              role="status"
+              className="m-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+            >
+              <p className="font-bold">Temporary password for {tempPassword.name}</p>
+
+              <p className="mt-2 select-all rounded-lg bg-white px-3 py-2 font-mono text-base tracking-wider">
+                {tempPassword.value}
+              </p>
+
+              <p className="mt-2 text-xs">
+                Copy it now. It will not be shown again. Give it to the user
+                privately and ask them to change it in Settings.
+              </p>
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={copyTempPassword}
+                  className="rounded-lg bg-[#800000] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#600000]"
+                >
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTempPassword(null)}
+                  className="rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-bold"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
           )}
 
           {userActionError && (
@@ -585,38 +895,73 @@ export default function AdminDashboard({ user }) {
                         </td>
 
                         <td className="px-6 py-4">
-                          {isSelf || account.role === 'admin' ? (
-                            <span className="text-xs text-stone-400">—</span>
+                          {isSelf ? (
+                            <span className="text-xs text-stone-400">You</span>
                           ) : (
                             <div className="flex flex-wrap gap-2">
-                              {suspended ? (
+                              {account.role === 'teacher' && (
                                 <button
                                   type="button"
-                                  onClick={() => changeAccountStatus(account.id, 'active')}
+                                  onClick={() => changeRole(account.id, 'admin', account.full_name)}
                                   disabled={userBusyId === account.id}
-                                  className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                                  className="rounded-lg bg-[#800000] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#600000] disabled:opacity-50"
                                 >
-                                  Reactivate
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => changeAccountStatus(account.id, 'suspended')}
-                                  disabled={userBusyId === account.id}
-                                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
-                                >
-                                  Suspend
+                                  Make admin
                                 </button>
                               )}
 
-                              <button
-                                type="button"
-                                onClick={() => deleteAccount(account.id, account.full_name)}
-                                disabled={userBusyId === account.id}
-                                className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                              >
-                                Delete
-                              </button>
+                              {account.role === 'admin' && (
+                                <button
+                                  type="button"
+                                  onClick={() => changeRole(account.id, 'teacher', account.full_name)}
+                                  disabled={userBusyId === account.id}
+                                  className="rounded-lg border border-[#800000] px-3 py-1.5 text-xs font-bold text-[#800000] hover:bg-[#800000]/5 disabled:opacity-50 dark:border-[#F5D76E] dark:text-[#F5D76E]"
+                                >
+                                  Make teacher
+                                </button>
+                              )}
+
+                              {account.role !== 'admin' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => resetPassword(account.id, account.full_name)}
+                                    disabled={userBusyId === account.id}
+                                    className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold hover:border-[#800000] disabled:opacity-50 dark:border-white/20"
+                                  >
+                                    Reset password
+                                  </button>
+
+                                  {suspended ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => changeAccountStatus(account.id, 'active')}
+                                      disabled={userBusyId === account.id}
+                                      className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-50"
+                                    >
+                                      Reactivate
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => changeAccountStatus(account.id, 'suspended')}
+                                      disabled={userBusyId === account.id}
+                                      className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                                    >
+                                      Suspend
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteAccount(account.id, account.full_name)}
+                                    disabled={userBusyId === account.id}
+                                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           )}
                         </td>
