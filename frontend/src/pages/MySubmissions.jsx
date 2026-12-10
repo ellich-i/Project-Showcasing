@@ -4,6 +4,7 @@ import {
   Plus, Pencil, Trash2, X, CheckCircle2, Clock, XCircle,
 } from 'lucide-react'
 import { apiGet, apiDelete, apiSendForm } from '../api'
+import { CATEGORIES, PROJECT_TYPES, projectTypeLabel } from '../data/projectLabels'
 
 const STATUS = {
   approved: {
@@ -116,16 +117,32 @@ export default function MySubmissions() {
                 className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0">
+                                    <div className="min-w-0">
                     <h2 className="text-lg font-extrabold">{p.title}</h2>
-                    {p.category && (
-                      <p className="mt-1 text-sm text-stone-500">{p.category}</p>
+
+                    {(p.project_type || p.category) && (
+                      <p className="mt-1 text-sm text-stone-500">
+                        {[projectTypeLabel(p.project_type), p.category]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
                     )}
+
                     <span
                       className={`mt-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${status.cls}`}
                     >
                       <StatusIcon size={14} /> {status.label}
                     </span>
+
+                    {p.status === 'rejected' && p.rejection_reason && (
+                      <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                        <span className="font-bold">Reason: </span>
+                        {p.rejection_reason}
+                        <span className="mt-1 block text-xs text-red-600">
+                          Edit the project and save it to send it for review again.
+                        </span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex gap-2">
@@ -174,7 +191,8 @@ function EditModal({ project, onClose, onSaved }) {
   const [form, setForm] = useState({
     title: project.title || '',
     description: project.description || '',
-    category: project.category || '',
+    category: CATEGORIES.includes(project.category) ? project.category : '',
+    project_type: project.project_type || '',
     technologies: (project.technologies || []).join(', '),
     project_url: project.project_url || '',
     github_url: project.github_url || '',
@@ -234,8 +252,38 @@ function EditModal({ project, onClose, onSaved }) {
           </label>
 
           <label className="block text-sm font-semibold">
+            Project type
+            <select
+              name="project_type"
+              value={form.project_type}
+              onChange={change}
+              required
+              className={inputClass}
+            >
+              <option value="">What kind of work is this?</option>
+              {PROJECT_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block text-sm font-semibold">
             Category
-            <input name="category" value={form.category} onChange={change} className={inputClass} />
+            <select
+              name="category"
+              value={form.category}
+              onChange={change}
+              className={inputClass}
+            >
+              <option value="">Select a category</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="block text-sm font-semibold">

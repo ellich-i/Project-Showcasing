@@ -40,3 +40,6 @@ CREATE TABLE IF NOT EXISTS project_media (
 
 -- Kind of work: capstone, course_project, assignment, lab_exercise, personal, competition, teaching_material
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type VARCHAR(30);
+
+-- Why a project was rejected (shown to the student)
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
