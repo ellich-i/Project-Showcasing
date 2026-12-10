@@ -103,6 +103,21 @@ function parseTechnologies(value) {
     .slice(0, 20)
 }
 
+// Convert collaborator names into a PostgreSQL text array.
+function parseTeamMembers(value) {
+  if (!value) return []
+
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean).slice(0, 50)
+  }
+
+  return String(value)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 50)
+}
+
 // NEW: delete the old cover image file from the uploads folder.
 function removeCoverFile(coverPath) {
   if (!coverPath) return
@@ -122,7 +137,7 @@ router.get('/', async (req, res, next) => {
 
     const result = await pool.query(
       `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type,
-              p.technologies, p.cover_image, p.project_url, p.github_url,
+              p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
               p.created_at, u.full_name AS student_name, u.role AS author_role
        FROM projects p
        LEFT JOIN users u ON u.id = p.user_id
@@ -140,7 +155,7 @@ router.get('/', async (req, res, next) => {
 router.get('/mine', async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, user_id, title, description, category, project_type, technologies,
+      `SELECT id, user_id, title, description, category, project_type, technologies, team_members,
                             cover_image, project_url, github_url, status, rejection_reason, created_at
        FROM projects
        WHERE user_id = $1
@@ -182,12 +197,13 @@ router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next
       : null
 
     const technologies = parseTechnologies(req.body.technologies)
+    const teamMembers = parseTeamMembers(req.body.team_members)
 
     const result = await pool.query(
       `INSERT INTO projects
         (user_id, title, description, category, project_type, technologies,
-         cover_image, project_url, github_url, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
+         team_members, cover_image, project_url, github_url, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
        RETURNING *`,
       [
         req.user.id,
@@ -196,6 +212,7 @@ router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next
         category?.trim() || null,
         project_type?.trim() || null,
         technologies,
+        teamMembers,
         coverImage,
         project_url?.trim() || null,
         github_url?.trim() || null,
@@ -257,6 +274,7 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
       : project.cover_image
 
     const technologies = parseTechnologies(req.body.technologies)
+    const teamMembers = parseTeamMembers(req.body.team_members)
 
         // If the owner edits a REJECTED project, it goes back to pending (resubmitted)
     const resubmit = isOwner && !isAdmin && project.status === 'rejected'
@@ -266,10 +284,10 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
     const result = await pool.query(
       `UPDATE projects
        SET title = $1, description = $2, category = $3, project_type = $4,
-           technologies = $5, cover_image = $6, project_url = $7,
-           github_url = $8, status = $9, rejection_reason = $10,
+           technologies = $5, team_members = $6, cover_image = $7, project_url = $8,
+           github_url = $9, status = $10, rejection_reason = $11,
            updated_at = NOW()
-       WHERE id = $11
+       WHERE id = $12
        RETURNING *`,
       [
         title.trim(),
@@ -277,6 +295,7 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
         category?.trim() || null,
         project_type?.trim() || null,
         technologies,
+        teamMembers,
         coverImage,
         project_url?.trim() || null,
         github_url?.trim() || null,

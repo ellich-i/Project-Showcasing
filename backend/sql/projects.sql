@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS projects (
   description TEXT NOT NULL DEFAULT '',
   category VARCHAR(50),
   technologies TEXT[] NOT NULL DEFAULT '{}',
+  team_members TEXT[] NOT NULL DEFAULT '{}',
   cover_image TEXT,
   project_url TEXT,
   github_url TEXT,
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS projects (
 
 -- If the table already existed, make sure every column the code needs is there
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS technologies TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS team_members TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS cover_image TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_url TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS github_url TEXT;

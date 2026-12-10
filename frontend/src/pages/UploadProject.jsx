@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Upload, FolderOpen, Clock, CheckCircle, XCircle } from 'lucide-react'
 import MediaPicker from '../components/MediaPicker'
-import { CATEGORIES, PROJECT_TYPES } from '../data/projectLabels'
+import SuggestionInput from '../components/SuggestionInput'
+import CollaboratorInput from '../components/CollaboratorInput'
+import { CATEGORIES, PROJECT_TYPES, TECHNOLOGY_SUGGESTIONS } from '../data/projectLabels'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
@@ -19,6 +21,7 @@ export default function UploadProject() {
     category: '',
     project_type: '',
     technologies: '',
+    team_members: '',
     project_url: '',
     github_url: '',
   })
@@ -90,6 +93,7 @@ export default function UploadProject() {
     formData.append('category', form.category)
     formData.append('project_type', form.project_type)
     formData.append('technologies', form.technologies)
+    formData.append('team_members', form.team_members)
     formData.append('project_url', form.project_url)
     formData.append('github_url', form.github_url)
 
@@ -139,6 +143,7 @@ export default function UploadProject() {
         category: '',
         project_type: '',
         technologies: '',
+        team_members: '',
         project_url: '',
         github_url: '',
       })
@@ -255,13 +260,28 @@ export default function UploadProject() {
 
             <label className="block text-sm font-semibold">
               Technologies Used
-              <input
-                name="technologies"
+              <SuggestionInput
                 value={form.technologies}
-                onChange={update}
+                onChange={(technologies) => setForm((previous) => ({ ...previous, technologies }))}
+                options={TECHNOLOGY_SUGGESTIONS}
                 placeholder="React, Node.js, PostgreSQL (separate with commas)"
                 className="mt-2 w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20"
               />
+              <p className="mt-2 text-xs text-stone-500">
+                Choose multiple suggestions with the dropdown, or enter your own separated by commas.
+              </p>
+            </label>
+
+            <label className="block text-sm font-semibold">
+              Collaborators / Creators
+              <CollaboratorInput
+                value={form.team_members}
+                onChange={(team_members) => setForm((previous) => ({ ...previous, team_members }))}
+                className="mt-2 w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 pr-10 outline-none focus:border-[#800000] dark:border-white/20"
+              />
+              <span className="mt-2 block text-xs font-normal text-stone-500">
+                Select registered students or teachers; their role is included with their name.
+              </span>
             </label>
 
             <div>

@@ -44,6 +44,22 @@ router.get('/profile', (req, res) => {
   res.json({ user: req.user })
 })
 
+router.get('/collaborators', async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, full_name, role
+       FROM users
+       WHERE status = 'active' AND role IN ('student', 'teacher')
+       ORDER BY role, full_name`
+    )
+
+    res.set('Cache-Control', 'no-store')
+    res.json({ users: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.put('/profile', async (req, res, next) => {
   const { full_name, bio } = req.body || {}
 

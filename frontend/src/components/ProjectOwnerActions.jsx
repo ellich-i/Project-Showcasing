@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pencil, Trash2, X } from 'lucide-react'
 import { apiDelete, apiSendForm } from '../api'
+import { TECHNOLOGY_SUGGESTIONS } from '../data/projectLabels'
+import SuggestionInput from './SuggestionInput'
+import CollaboratorInput from './CollaboratorInput'
 
 const inputClass =
   'mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white'
@@ -58,6 +61,7 @@ function EditModal({ project, onClose, onSaved }) {
     description: project.description || '',
     category: project.category || '',
     technologies: (project.technologies || []).join(', '),
+    team_members: (project.team_members || []).join(', '),
     project_url: project.project_url || '',
     github_url: project.github_url || '',
   })
@@ -122,11 +126,20 @@ function EditModal({ project, onClose, onSaved }) {
 
           <label className="block text-sm font-semibold">
             Technologies (separate with commas)
-            <input
-              name="technologies"
+            <SuggestionInput
               value={form.technologies}
-              onChange={change}
+              onChange={(technologies) => setForm((prev) => ({ ...prev, technologies }))}
+              options={TECHNOLOGY_SUGGESTIONS}
               placeholder="React, Node.js, PostgreSQL"
+              className={inputClass}
+            />
+          </label>
+
+          <label className="block text-sm font-semibold">
+            Collaborators / Creators
+            <CollaboratorInput
+              value={form.team_members}
+              onChange={(team_members) => setForm((prev) => ({ ...prev, team_members }))}
               className={inputClass}
             />
           </label>
