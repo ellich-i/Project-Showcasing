@@ -1,4 +1,3 @@
-
 const express = require('express')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
@@ -22,7 +21,15 @@ const limiter = rateLimit({
 })
 
 router.post('/register', limiter, async (req, res, next) => {
-  const { full_name, email, password } = req.body || {}
+  const {
+    full_name,
+    email,
+    password,
+    account_type,
+    year_level,
+    section,
+    teacher_code,
+  } = req.body || {}
 
   if (
     typeof full_name !== 'string' ||
@@ -40,14 +47,52 @@ router.post('/register', limiter, async (req, res, next) => {
     })
   }
 
+  // Student o Teacher? (default: student)
+  const isTeacher = account_type === 'teacher'
+  let role = 'student'
+  let year = null
+  let sectionValue = null
+
+  if (isTeacher) {
+    // Teacher accounts need the secret code from backend/.env (TEACHER_ACCESS_CODE)
+    const expected = process.env.TEACHER_ACCESS_CODE
+
+    if (!expected || teacher_code !== expected) {
+      return res.status(403).json({
+        message: 'Invalid teacher access code.',
+      })
+    }
+
+    role = 'teacher'
+  } else {
+    year = Number(year_level)
+
+    // Section must look like "BSIT 3-1" and match the chosen year
+    const sectionPattern = new RegExp(`^BSIT ${year}-[1-9]$`)
+
+    if (
+      !Number.isInteger(year) ||
+      year < 1 ||
+      year > 4 ||
+      typeof section !== 'string' ||
+      !sectionPattern.test(section)
+    ) {
+      return res.status(400).json({
+        message: 'Choose a valid year level and section (example: BSIT 3-1).',
+      })
+    }
+
+    sectionValue = section
+  }
+
   try {
     const hash = await bcrypt.hash(password, 12)
 
     const result = await pool.query(
-      `INSERT INTO users (full_name, email, password)
-       VALUES ($1, $2, $3)
-       RETURNING id, full_name, email, role, avatar_url, bio`,
-      [full_name.trim(), email.trim().toLowerCase(), hash]
+      `INSERT INTO users (full_name, email, password, role, year_level, section)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, full_name, email, role, year_level, section, avatar_url, bio`,
+      [full_name.trim(), email.trim().toLowerCase(), hash, role, year, sectionValue]
     )
 
     res.status(201).json({
@@ -82,7 +127,7 @@ router.post('/login', limiter, async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      `SELECT id, full_name, email, password, role, avatar_url, bio
+      `SELECT id, full_name, email, password, role, year_level, section, avatar_url, bio
        FROM users WHERE email = $1`,
       [email.trim().toLowerCase()]
     )
@@ -93,6 +138,36 @@ router.post('/login', limiter, async (req, res, next) => {
       return res.status(401).json({
         message: 'Invalid email or password.',
       })
+    }
+
+    // Student / Teacher check (galing sa login page)
+    const { account_type, year_level, section } = req.body || {}
+
+    if (account_type === 'teacher') {
+      if (!['teacher', 'admin'].includes(user.role)) {
+        return res.status(403).json({
+          message: 'This is not a teacher account. Choose BSIT Student instead.',
+        })
+      }
+    } else if (account_type === 'student') {
+      if (user.role !== 'student') {
+        return res.status(403).json({
+          message: 'This is not a student account. Choose Teacher instead.',
+        })
+      }
+
+      // Kung may naka-save na year level / section, dapat tugma
+      if (user.year_level && Number(year_level) !== user.year_level) {
+        return res.status(403).json({
+          message: 'Year level does not match this account.',
+        })
+      }
+
+      if (user.section && section !== user.section) {
+        return res.status(403).json({
+          message: 'Section does not match this account.',
+        })
+      }
     }
 
     const token = jwt.sign(
@@ -112,6 +187,8 @@ router.post('/login', limiter, async (req, res, next) => {
         full_name: user.full_name,
         email: user.email,
         role: user.role,
+        year_level: user.year_level,
+        section: user.section,
         avatar_url: user.avatar_url,
         bio: user.bio,
       },

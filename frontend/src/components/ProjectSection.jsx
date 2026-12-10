@@ -6,8 +6,8 @@ export default function ProjectSection({ title, subtitle, projects }) {
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{title}</h2>
-          <p className="mt-1 text-slate-600 dark:text-slate-400">{subtitle}</p>
+          <h2 className="text-2xl font-bold text-stone-900 dark:text-white">{title}</h2>
+          <p className="mt-1 text-stone-600 dark:text-stone-400">{subtitle}</p>
         </div>
         <a
           href="#"

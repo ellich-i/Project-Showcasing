@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Terminal, Eye, EyeOff } from 'lucide-react'
@@ -45,20 +44,20 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-50/60 px-4 dark:bg-navy-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-brand-50/60 px-4 dark:bg-stone-950">
+      <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-8 shadow-sm dark:border-stone-800 dark:bg-stone-900">
 
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-white">
             <Terminal size={24} />
           </div>
 
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white">
             Welcome Back
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Sign in to your IT Showcase Hub account.
+          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
+            Sign in to the PUP Calauan BSIT Project Showcase.
           </p>
         </div>
 
@@ -71,7 +70,7 @@ export default function Login() {
         <form onSubmit={handleLogin} className="space-y-5">
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">
               Email Address
             </label>
 
@@ -82,12 +81,12 @@ export default function Login() {
               placeholder="Enter your email"
               autoComplete="email"
               required
-              className="w-full rounded-lg border border-slate-300 bg-transparent px-4 py-3 text-sm outline-none focus:border-brand-600 dark:border-slate-700 dark:text-white"
+              className="w-full rounded-lg border border-stone-300 bg-transparent px-4 py-3 text-sm outline-none focus:border-brand-600 dark:border-stone-700 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">
               Password
             </label>
 
@@ -99,14 +98,14 @@ export default function Login() {
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
-                className="w-full rounded-lg border border-slate-300 bg-transparent px-4 py-3 pr-12 text-sm outline-none focus:border-brand-600 dark:border-slate-700 dark:text-white"
+                className="w-full rounded-lg border border-stone-300 bg-transparent px-4 py-3 pr-12 text-sm outline-none focus:border-brand-600 dark:border-stone-700 dark:text-white"
               />
 
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-3.5 text-slate-500"
+                className="absolute right-4 top-3.5 text-stone-500"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -122,7 +121,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="mt-6 text-center text-sm text-stone-500">
           Don't have an account?{' '}
           <Link to="/register" className="font-semibold text-brand-600">
             Register
@@ -131,7 +130,7 @@ export default function Login() {
 
         <Link
           to="/"
-          className="mt-4 block text-center text-sm text-slate-500 hover:text-brand-600"
+          className="mt-4 block text-center text-sm text-stone-500 hover:text-brand-600"
         >
           Back to Home
         </Link>

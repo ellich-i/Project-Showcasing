@@ -1,27 +1,92 @@
-
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, GraduationCap } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Eye,
+  EyeOff,
+  GraduationCap,
+  ShieldCheck,
+  CheckCircle2,
+  UserRound,
+  Mail,
+  Lock,
+  UserPlus,
+  LogIn,
+  LayoutGrid,
+} from 'lucide-react'
 import { authRequest } from '../auth'
+import ThemeToggle from '../components/ThemeToggle'
 
 const LOGO = 'https://www.pup.edu.ph/resources/images/logo200.png'
 
+const YEARS = [
+  { value: 1, label: '1st' },
+  { value: 2, label: '2nd' },
+  { value: 3, label: '3rd' },
+  { value: 4, label: '4th' },
+]
+
+// Ilan ang sections kada year. Palitan ang number kung iba ang bilang.
+const SECTIONS_PER_YEAR = { 1: 2, 2: 2, 3: 2, 4: 2 }
+
+// Gumagawa ng: BSIT 1-1, BSIT 1-2, BSIT 2-1, ...
+const sectionsFor = (year) =>
+  Array.from(
+    { length: SECTIONS_PER_YEAR[year] || 0 },
+    (_, i) => `BSIT ${year}-${i + 1}`
+  )
+
+// Mga cards sa kaliwang baba
+const FEATURES = [
+  { icon: UserRound, title: 'Student profile', text: 'Your year, section and projects in one place.' },
+  { icon: ShieldCheck, title: 'Teacher approval', text: 'Teachers review projects before they go live.' },
+  { icon: LayoutGrid, title: 'Project gallery', text: 'See what your fellow BSIT students built.' },
+]
+
+// Maliit na title ng bawat grupo sa form (Personal details, Contact, ...)
+function GroupTitle({ icon: Icon, children }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
+        <Icon size={16} />
+      </span>
+      <h3 className="text-sm font-bold text-ink">{children}</h3>
+    </div>
+  )
+}
+
 export default function AuthPage({ register = false, onLogin }) {
   const navigate = useNavigate()
+  const location = useLocation()
+
+  // 'student' or 'teacher' (Register at Login)
+  const [accountType, setAccountType] = useState('student')
 
   const [form, setForm] = useState({
     full_name: '',
     email: '',
     password: '',
     confirm: '',
+    year_level: '',
+    section: '',
+    teacher_code: '',
   })
 
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Count wrong password attempts (login page only)
+  const [failedAttempts, setFailedAttempts] = useState(0)
+
+  // Show the "contact the admin" notice after clicking Reset password
+  const [showResetNotice, setShowResetNotice] = useState(false)
+
+
+  const isTeacher = accountType === 'teacher'
 
   const field =
-    'w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/50 outline-none transition focus:border-[#F5D76E] focus:ring-2 focus:ring-[#F5D76E]/20'
+    'mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60'
+
+  const label = 'block text-sm font-semibold text-ink'
 
   function update(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -36,17 +101,47 @@ export default function AuthPage({ register = false, onLogin }) {
       return
     }
 
+    if (!isTeacher && (!form.year_level || !form.section)) {
+      setError('Please choose your year level and section.')
+      return
+    }
+
     setBusy(true)
 
     try {
       const { full_name, email, password } = form
 
-      const data = await authRequest(
-        register ? 'register' : 'login',
-        register
-          ? { full_name, email, password }
-          : { email, password }
-      )
+      // LOGIN: ipinapadala rin kung student o teacher (at year/section)
+      let body = isTeacher
+        ? { email, password, account_type: 'teacher' }
+        : {
+          email,
+          password,
+          account_type: 'student',
+          year_level: Number(form.year_level),
+          section: form.section,
+        }
+
+      if (register) {
+        body = isTeacher
+          ? {
+            full_name,
+            email,
+            password,
+            account_type: 'teacher',
+            teacher_code: form.teacher_code,
+          }
+          : {
+            full_name,
+            email,
+            password,
+            account_type: 'student',
+            year_level: Number(form.year_level),
+            section: form.section,
+          }
+      }
+
+      const data = await authRequest(register ? 'register' : 'login', body)
 
       if (register) {
         navigate('/login', { state: { registered: true } })
@@ -54,6 +149,11 @@ export default function AuthPage({ register = false, onLogin }) {
         onLogin(data.user)
       }
     } catch (err) {
+      // Count only real login failures, not network errors
+      if (!register && err.message !== 'Failed to fetch') {
+        setFailedAttempts((n) => n + 1)
+      }
+
       setError(
         err.message === 'Failed to fetch'
           ? 'Cannot connect to the server. Please check the backend.'
@@ -64,215 +164,411 @@ export default function AuthPage({ register = false, onLogin }) {
     }
   }
 
-  return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#510000] px-4 py-10">
+  const tabClass = (active) =>
+    `flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${active
+      ? 'bg-primary text-white shadow-sm'
+      : 'text-ink-muted hover:text-ink'
+    }`
 
-      {/* PUP-inspired background */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#800000] via-[#570000] to-[#260000]" />
+  // Year level buttons (ginagamit sa Register at Login)
+  const yearField = (
+    <div>
+      <p className={label}>Year level</p>
+      <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+        {YEARS.map((year) => {
+          const selected = Number(form.year_level) === year.value
 
-      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full border border-[#F5D76E]/20" />
-      <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full border border-[#F5D76E]/15" />
-      <div className="pointer-events-none absolute -bottom-40 -right-32 h-[500px] w-[500px] rounded-full border border-[#F5D76E]/20" />
-      <div className="pointer-events-none absolute -bottom-24 -right-20 h-80 w-80 rounded-full border border-[#F5D76E]/15" />
+          return (
+            <button
+              key={year.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() =>
+                setForm({
+                  ...form,
+                  year_level: year.value,
+                  section: '',
+                })
+              }
+              className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${selected
+                  ? 'border-primary bg-primary text-white shadow-sm'
+                  : 'border-line bg-surface text-ink hover:border-primary/50'
+                }`}
+            >
+              {year.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px)',
-          backgroundSize: '45px 45px',
-        }}
+  // Section dropdown (BSIT 1-1, 1-2, ...)
+  const sectionField = (
+    <label className={label}>
+      Section
+      <select
+        className={field}
+        name="section"
+        value={form.section}
+        onChange={update}
+        disabled={!form.year_level}
+        required
+      >
+        <option value="">
+          {form.year_level ? 'Choose your section' : 'Choose year level first'}
+        </option>
+
+        {form.year_level &&
+          sectionsFor(form.year_level).map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+      </select>
+    </label>
+  )
+
+  // Password input na may eye button
+  const passwordInput = (id, name, placeholder, autoComplete, minLength) => (
+    <div className="relative">
+      <input
+        id={id}
+        className={`${field} pr-11`}
+        name={name}
+        type={show ? 'text' : 'password'}
+        value={form[name]}
+        onChange={update}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        required
       />
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        aria-label={show ? 'Hide password' : 'Show password'}
+        className="absolute right-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-ink-muted transition hover:text-primary"
+      >
+        {show ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  )
 
-      {/* Glass login card */}
-      <section className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-[#F5D76E]/30 bg-white/[0.09] shadow-2xl shadow-black/40 backdrop-blur-2xl md:grid-cols-2">
+  return (
+    <main className="relative flex min-h-screen items-center justify-center bg-app px-4 py-8">
 
-        {/* Left branding panel */}
-        <div className="hidden flex-col justify-between border-r border-white/10 bg-black/10 p-10 text-white md:flex">
+      {/* Theme toggle (top right) */}
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+
+      {/* Thin maroon + gold bar at the very top */}
+      <div className="absolute inset-x-0 top-0 h-1.5 bg-primary" />
+      <div className="absolute inset-x-0 top-1.5 h-0.5 bg-gold" />
+
+      <section className="grid w-full max-w-6xl overflow-hidden rounded-2xl border border-line bg-surface shadow-xl shadow-black/5 md:grid-cols-[5fr_7fr]">
+
+        {/* ================= LEFT PANEL ================= */}
+        <div className="hidden flex-col justify-between bg-gradient-to-br from-[#800000] to-[#5a0000] p-9 text-white md:flex">
           <div>
-            <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-[#F5D76E]/30 bg-white/10 p-3">
-              <img
-                src={LOGO}
-                alt="PUP Logo"
-                className="h-full w-full object-contain"
-              />
+            {/* Logo + University name */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-md">
+                <img
+                  src={LOGO}
+                  alt="PUP Logo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-sm font-bold uppercase leading-snug tracking-wide">
+                  Polytechnic University of the Philippines
+                </p>
+                <p className="text-sm font-semibold text-accent-300">
+                  Calauan Campus
+                </p>
+              </div>
             </div>
 
-            <p className="mt-10 text-sm font-bold tracking-[0.25em] text-[#F5D76E]">
-              PUP CALAUAN CAMPUS
+            <p className="mt-12 text-xs font-bold uppercase tracking-[0.25em] text-accent-300">
+              {register ? 'Student & teacher access' : 'Welcome back'}
             </p>
 
-            <h1 className="mt-5 text-4xl font-black leading-tight">
-              Student Project Showcase
+            <h1 className="mt-3 text-4xl font-extrabold leading-tight lg:text-5xl">
+              BSIT Project Showcase
             </h1>
 
-            <div className="mt-5 h-1 w-20 rounded-full bg-[#F5D76E]" />
+            <div className="mt-5 h-1 w-16 rounded-full bg-[#ecc44f]" />
 
-            <p className="mt-6 max-w-sm leading-7 text-white/70">
-              Discover student creativity, showcase your work, and
-              connect through technology and innovation.
+            <p className="mt-5 max-w-sm text-sm leading-7 text-white/80">
+              Showcase your BSIT projects, discover what your fellow
+              students are building, and grow your developer portfolio.
             </p>
           </div>
 
-          <p className="text-xs tracking-wide text-white/50">
-            Polytechnic University of the Philippines
-          </p>
+          {/* Feature cards */}
+          <div className="mt-8 space-y-2.5">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div
+                key={title}
+                className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/10 px-4 py-2.5"
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/15 text-[#ecc44f]">
+                  <Icon size={18} />
+                </span>
+                <div>
+                  <p className="text-sm font-bold">{title}</p>
+                  <p className="text-xs text-white/70">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Form panel */}
-        <div className="p-7 sm:p-10 md:p-12">
+        {/* ================= RIGHT PANEL (FORM) ================= */}
+        <div className="p-6 sm:p-9">
 
-          <div className="mb-8 flex items-center gap-4 md:hidden">
+          {/* Mobile header */}
+          <div className="mb-6 flex items-center gap-3 md:hidden">
             <img
               src={LOGO}
               alt="PUP Logo"
-              className="h-14 w-14 rounded-xl bg-white/10 p-1 object-contain"
+              className="h-12 w-12 object-contain"
             />
             <div>
-              <p className="font-extrabold tracking-wide text-[#F5D76E]">
-                PUP CALAUAN
+              <p className="text-sm font-extrabold leading-snug text-primary">
+                Polytechnic University of the Philippines – Calauan
               </p>
-              <p className="text-xs text-white/60">
-                Student Project Showcase
-              </p>
+              <p className="text-xs text-ink-muted">BSIT Project Showcase</p>
             </div>
           </div>
 
-          <div className="mb-8">
-            <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-[#F5D76E]/30 bg-[#F5D76E]/10 text-[#F5D76E]">
-              <GraduationCap size={28} />
-            </div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
+            {register ? 'Registration' : 'Login'}
+          </p>
+          <h2 className="mt-1 text-3xl font-extrabold text-ink">
+            {register
+              ? isTeacher
+                ? 'Teacher information'
+                : 'Student information'
+              : 'Welcome Back'}
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            {register
+              ? 'Use your real details so your account can be verified by your teachers.'
+              : 'Choose your account type, then sign in to the BSIT Project Showcase.'}
+          </p>
 
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#F5D76E]">
-              {register ? 'Join the community' : 'Welcome'}
+          {/* Success message after registering */}
+          {!register && location.state?.registered && (
+            <p
+              role="status"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-300"
+            >
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+              Account created! You can now sign in.
             </p>
-
-            <h2 className="text-3xl font-extrabold text-white">
-              {register ? 'Create Account' : 'Welcome Back'}
-            </h2>
-
-            <p className="mt-2 text-sm text-white/60">
-              {register
-                ? 'Create your account to get started.'
-                : 'Sign in to access your project showcase.'}
-            </p>
-          </div>
+          )}
 
           {error && (
             <p
               role="alert"
-              className="mb-5 rounded-xl border border-red-300/20 bg-red-500/10 p-3 text-sm text-red-200"
+              className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
             >
               {error}
             </p>
           )}
 
-          <form onSubmit={submit} className="space-y-5">
+          {/* Student / Teacher switch (Register at Login) */}
+          <div className="mt-5 flex gap-1 rounded-xl border border-line bg-surface-muted p-1">
+            <button
+              type="button"
+              onClick={() => setAccountType('student')}
+              className={tabClass(accountType === 'student')}
+            >
+              <GraduationCap size={16} />
+              BSIT Student
+            </button>
 
-            {register && (
-              <label className="block text-sm font-semibold text-white/90">
-                Full Name
-                <input
-                  className={`${field} mt-2`}
-                  name="full_name"
-                  value={form.full_name}
-                  onChange={update}
-                  maxLength={150}
-                  autoComplete="name"
-                  placeholder="Enter your full name"
-                  required
-                />
-              </label>
+            <button
+              type="button"
+              onClick={() => setAccountType('teacher')}
+              className={tabClass(accountType === 'teacher')}
+            >
+              <ShieldCheck size={16} />
+              Teacher
+            </button>
+          </div>
+
+          <form onSubmit={submit} className="mt-5 space-y-4">
+
+            {/* ---------- LOGIN: year level + section (student lang) ---------- */}
+            {!register && !isTeacher && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {yearField}
+                {sectionField}
+              </div>
             )}
 
-            <label className="block text-sm font-semibold text-white/90">
-              Email Address
-              <input
-                className={`${field} mt-2`}
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={update}
-                autoComplete="email"
-                placeholder="Enter your email"
-                required
-              />
-            </label>
+            {/* ---------- REGISTER: PERSONAL DETAILS ---------- */}
+            {register && (
+              <div className="space-y-3">
+                <GroupTitle icon={UserRound}>Personal details</GroupTitle>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="text-sm font-semibold text-white/90"
-              >
-                Password
-              </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className={`${label} ${isTeacher ? '' : 'sm:col-span-2'}`}>
+                    Full name
+                    <input
+                      className={field}
+                      name="full_name"
+                      value={form.full_name}
+                      onChange={update}
+                      maxLength={150}
+                      autoComplete="name"
+                      placeholder="Enter your full name"
+                      required
+                    />
+                  </label>
 
-              <div className="relative mt-2">
+                  {/* Teacher: access code katabi ng full name */}
+                  {isTeacher && (
+                    <label className={label}>
+                      Teacher access code
+                      <input
+                        className={field}
+                        name="teacher_code"
+                        value={form.teacher_code}
+                        onChange={update}
+                        autoComplete="off"
+                        placeholder="Code from the BSIT department"
+                        required
+                      />
+                    </label>
+                  )}
+
+                  {/* Student: year level + section magkatabi */}
+                  {!isTeacher && (
+                    <>
+                      {yearField}
+                      {sectionField}
+                    </>
+                  )}
+                </div>
+
+                {isTeacher && (
+                  <p className="text-xs text-ink-muted">
+                    Teacher accounts review and approve student projects. Ask
+                    your department for the access code.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* ---------- CONTACT / EMAIL ---------- */}
+            <div className={register ? 'space-y-3 border-t border-line pt-4' : ''}>
+              {register && <GroupTitle icon={Mail}>Contact</GroupTitle>}
+
+              <label className={label}>
+                Email address
                 <input
-                  id="password"
-                  className={`${field} pr-12`}
-                  name="password"
-                  type={show ? 'text' : 'password'}
-                  value={form.password}
+                  className={field}
+                  name="email"
+                  type="email"
+                  value={form.email}
                   onChange={update}
-                  minLength={register ? 8 : undefined}
-                  autoComplete={register ? 'new-password' : 'current-password'}
-                  placeholder="Enter your password"
+                  autoComplete="email"
+                  placeholder="Enter your email"
                   required
                 />
+              </label>
+            </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  aria-label={show ? 'Hide password' : 'Show password'}
-                  className="absolute right-4 top-3.5 text-white/60 transition hover:text-[#F5D76E]"
-                >
-                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+            {/* ---------- PASSWORD ---------- */}
+            <div className={register ? 'space-y-3 border-t border-line pt-4' : ''}>
+              {register && <GroupTitle icon={Lock}>Account security</GroupTitle>}
+
+              <div className={`grid gap-3 ${register ? 'sm:grid-cols-2' : ''}`}>
+                <div>
+                  <label htmlFor="password" className={label}>
+                    Password
+                  </label>
+                  {passwordInput(
+                    'password',
+                    'password',
+                    register ? 'At least 8 characters' : 'Enter your password',
+                    register ? 'new-password' : 'current-password',
+                    register ? 8 : undefined
+                  )}
+                </div>
+
+                {register && (
+                  <div>
+                    <label htmlFor="confirm" className={label}>
+                      Confirm password
+                    </label>
+                    {passwordInput(
+                      'confirm',
+                      'confirm',
+                      'Confirm your password',
+                      'new-password',
+                      undefined
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            {register && (
-              <label className="block text-sm font-semibold text-white/90">
-                Confirm Password
-                <input
-                  className={`${field} mt-2`}
-                  name="confirm"
-                  type="password"
-                  value={form.confirm}
-                  onChange={update}
-                  autoComplete="new-password"
-                  placeholder="Confirm your password"
-                  required
-                />
-              </label>
+            {/* ---------- RESET PASSWORD (login only, after 2 failed tries) ---------- */}
+            {!register && failedAttempts >= 2 && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowResetNotice(true)}
+                  className="text-sm font-bold text-primary hover:underline dark:text-accent-400"
+                >
+                  Reset password
+                </button>
+
+                {showResetNotice && (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-line bg-surface-muted p-3 text-sm text-ink-muted"
+                  >
+                    Please contact your administrator to reset your password.
+                  </p>
+                )}
+              </div>
             )}
 
+            {/* ---------- SUBMIT ---------- */}
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-[#F5D76E] py-3.5 font-extrabold text-[#510000] shadow-lg shadow-black/20 transition hover:bg-[#ffe58b] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold tracking-wide text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
+              {register ? <UserPlus size={18} /> : <LogIn size={18} />}
               {busy
                 ? 'Please wait...'
                 : register
-                  ? 'CREATE ACCOUNT'
-                  : 'SIGN IN'}
+                  ? isTeacher
+                    ? 'Create teacher account'
+                    : 'Create student account'
+                  : isTeacher
+                    ? 'Sign in as teacher'
+                    : 'Sign in as student'}
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-white/60">
-            {register
-              ? 'Already have an account?'
-              : "Don't have an account?"}{' '}
-
+          <p className="mt-5 text-center text-sm text-ink-muted">
+            {register ? 'Already registered?' : "Don't have an account?"}{' '}
             <Link
               to={register ? '/login' : '/register'}
-              className="font-bold text-[#F5D76E] hover:underline"
+              className="font-bold text-primary hover:underline dark:text-accent-400"
             >
-              {register ? 'Sign In' : 'Register'}
+              {register ? 'Login to your account' : 'Register'}
             </Link>
           </p>
-
         </div>
       </section>
     </main>

@@ -1,30 +1,201 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Main color: violet */
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6d28d9;
-  --color-brand-800: #5b21b6;
-  --color-brand-900: #4c1d95;
-  --color-brand-950: #2e1065;
+  /* Main color: PUP maroon */
+  --color-brand-50: #fdf2f2;
+  --color-brand-100: #fbe4e4;
+  --color-brand-200: #f5c2c2;
+  --color-brand-300: #e99393;
+  --color-brand-400: #d45a5a;
+  --color-brand-500: #b52a2a;
+  --color-brand-600: #800000;
+  --color-brand-700: #6b0000;
+  --color-brand-800: #5a0000;
+  --color-brand-900: #450000;
+  --color-brand-950: #2a0000;
 
-  /* Highlight color: magenta / pink */
-  --color-accent-300: #f0abfc;
-  --color-accent-400: #e879f9;
-  --color-accent-500: #d946ef;
-  --color-accent-600: #c026d3;
-  --color-accent-900: #701a75;
-  --color-accent-950: #4a044e;
+  /* Highlight color: PUP gold */
+  --color-accent-300: #f3d77a;
+  --color-accent-400: #ecc44f;
+  --color-accent-500: #e5b32f;
+  --color-accent-600: #c99a1f;
+  --color-accent-900: #6b4f0d;
+  --color-accent-950: #3d2c06;
 
-  /* Dark mode backgrounds: deep indigo navy */
-  --color-navy-900: #1b1245;
-  --color-navy-950: #0e0a2a;
+  /* Older colors (still used by some pages) */
+  --color-navy-900: #241e20;
+  --color-navy-950: #1a1517;
+  --color-tech-400: #e5b32f;
+  --color-tech-500: #c99a1f;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Shared theme colors (change colors HERE only) ---------- */
+:root {
+  --app-bg: #faf8f5;
+  --surface: #ffffff;
+  --surface-muted: #f4f1ec;
+  --line: #e5e0d8;
+  --ink: #1f1a1a;
+  --ink-muted: #6b6464;
+  --primary: #800000;
+  --primary-hover: #6b0000;
+  --gold: #c99a1f;
+
+  --pup-maroon: #800000;
+  --pup-maroon-dark: #5a0000;
+  --pup-gold: #e5b32f;
+  --tech-cyan: #e5b32f;
+  --tech-navy: #1a1517;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.dark {
+  --app-bg: #1a1517;
+  --surface: #241e20;
+  --surface-muted: #2d2527;
+  --line: #3a3033;
+  --ink: #f1ebe8;
+  --ink-muted: #b3a8a8;
+  --primary: #b03a3a;
+  --primary-hover: #c24d4d;
+  --gold: #e5b32f;
+}
+
+/* Turns the variables above into Tailwind classes:
+   bg-app, bg-surface, bg-surface-muted, border-line,
+   text-ink, text-ink-muted, bg-primary, hover:bg-primary-hover, text-gold */
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-gold: var(--gold);
+}
+
+.tech-heading {
+  font-weight: 900;
+  letter-spacing: normal;
+}
+
+.tech-hero {
+  background:
+    linear-gradient(rgba(229, 179, 47, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229, 179, 47, 0.07) 1px, transparent 1px),
+    linear-gradient(135deg, var(--pup-maroon-dark), var(--pup-maroon) 60%, #3a0a1a);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+  box-shadow: 0 10px 30px rgba(74, 0, 0, 0.25);
+}
+
+.tech-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #800000;
+  background: rgba(128, 0, 0, 0.08);
+  border: 1px solid rgba(128, 0, 0, 0.25);
+  border-radius: 999px;
+}
+
+.dark .tech-tag {
+  color: #ecc44f;
+  background: rgba(229, 179, 47, 0.12);
+  border-color: rgba(229, 179, 47, 0.35);
+}
+
+.tech-card {
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.tech-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--tech-cyan);
+  box-shadow: 0 8px 24px rgba(128, 0, 0, 0.18);
+}
+
+/* ================= App layout (sidebar + content) ================= */
+.app-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 16rem;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #4a0000;
+  border-right: 4px solid #c99a1f;
+  color: #ffffff;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease, width 0.2s ease;
+}
+
+.dark .app-sidebar {
+  background-color: #2a0a0c;
+}
+
+.app-sidebar.is-open {
+  transform: translateX(0);
+}
+
+.sb-collapse { display: none; }
+
+@media (min-width: 1024px) {
+  .app-sidebar { transform: none; }
+  .app-sidebar.is-slim { width: 5rem; }
+
+  .sb-collapse { display: flex; }
+  .sb-close { display: none !important; }
+
+  .app-content { padding-left: 16rem; }
+  .app-content.is-slim { padding-left: 5rem; }
+
+  /* Collapsed (icons only) */
+  .app-sidebar.is-slim .sb-label { display: none; }
+  .app-sidebar.is-slim .sb-brand,
+  .app-sidebar.is-slim .sb-link,
+  .app-sidebar.is-slim .sb-collapse {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .app-sidebar.is-slim .sb-divider { display: block; }
+}
+
+.app-content { transition: padding 0.2s ease; }
+.sb-divider { display: none; }
+
+/* ===== No-blue browser defaults ===== */
+:root {
+  accent-color: #800000;
+}
+
+::selection {
+  background: rgba(128, 0, 0, 0.2);
+}
+
+.dark ::selection {
+  background: rgba(229, 179, 47, 0.3);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition: background-color 9999s ease-out 0s;
 }

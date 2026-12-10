@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -24,7 +23,7 @@ const links = [
   { name: 'Dashboard', path: '/dashboard' },
   { name: 'Projects', path: '/projects' },
   { name: 'Students', path: '/students' },
-  { name: 'Technologies', path: '/technologies' },
+  { name: 'Tech Stack', path: '/technologies' },
   { name: 'About', path: '/about' },
 ]
 
@@ -68,7 +67,7 @@ export default function Navbar({ user, onLogout }) {
       : '/dashboard'
 
   return (
-    <header className="sticky top-0 z-50 border-b-4 border-[#D4AF37] bg-white shadow-sm dark:bg-slate-950">
+    <header className="sticky top-0 z-50 border-b-4 border-[#D4AF37] bg-white shadow-sm dark:bg-stone-950">
 
       <div className="bg-[#800000] px-4 py-1 text-center text-xs font-semibold tracking-wide text-white">
         POLYTECHNIC UNIVERSITY OF THE PHILIPPINES
@@ -89,11 +88,11 @@ export default function Navbar({ user, onLogout }) {
 
           <span>
             <span className="block text-base font-extrabold text-[#800000] dark:text-white">
-              PUP CALAUAN
+              PUP CALAUAN · BSIT
             </span>
 
-            <span className="block text-xs text-slate-500">
-              Student Project Showcase
+            <span className="block text-xs text-stone-500">
+              BSIT Project Showcase
             </span>
           </span>
         </Link>
@@ -113,12 +112,10 @@ export default function Navbar({ user, onLogout }) {
                   className={`text-sm font-semibold transition ${
                     location.pathname === path
                       ? 'text-[#800000] dark:text-[#F5D76E]'
-                      : 'text-slate-600 hover:text-[#800000] dark:text-slate-300'
+                      : 'text-stone-600 hover:text-[#800000] dark:text-stone-300'
                   }`}
                 >
-                  {user.role === 'admin' && link.name === 'Dashboard'
-                    ? 'Dashboard'
-                    : link.name}
+                  {link.name}
                 </Link>
               </li>
             )
@@ -130,8 +127,8 @@ export default function Navbar({ user, onLogout }) {
 
           <Link
             to="/projects"
-            aria-label="Search projects"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            aria-label="Search BSIT projects"
+            className="grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
           >
             <Search size={18} />
           </Link>
@@ -146,21 +143,21 @@ export default function Navbar({ user, onLogout }) {
               onClick={() => setAccountOpen(!accountOpen)}
               aria-label="Open account menu"
               aria-expanded={accountOpen}
-              className="flex items-center gap-2 rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="flex items-center gap-2 rounded-full p-1 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
               <Avatar />
               <ChevronDown size={16} />
             </button>
 
             {accountOpen && (
-              <div className="absolute right-0 top-12 z-[60] w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="absolute right-0 top-12 z-[60] w-64 rounded-xl border border-stone-200 bg-white p-2 shadow-xl dark:border-stone-700 dark:bg-stone-900">
 
-                <div className="border-b border-slate-100 px-3 py-3 dark:border-slate-800">
+                <div className="border-b border-stone-100 px-3 py-3 dark:border-stone-800">
                   <p className="truncate text-sm font-bold">
                     {user.full_name}
                   </p>
 
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="truncate text-xs text-stone-500">
                     {user.email}
                   </p>
 
@@ -172,7 +169,7 @@ export default function Navbar({ user, onLogout }) {
                 <Link
                   to={dashboardPath}
                   onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-stone-100 dark:hover:bg-stone-800"
                 >
                   {user.role === 'admin'
                     ? <ShieldCheck size={17} />
@@ -183,7 +180,7 @@ export default function Navbar({ user, onLogout }) {
                 <Link
                   to="/settings"
                   onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-stone-100 dark:hover:bg-stone-800"
                 >
                   <Settings size={17} />
                   Account Settings
@@ -208,7 +205,7 @@ export default function Navbar({ user, onLogout }) {
             onClick={() => setOpen(!open)}
             aria-label="Toggle menu"
             aria-expanded={open}
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+            className="grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 lg:hidden"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -217,13 +214,13 @@ export default function Navbar({ user, onLogout }) {
 
       {/* Mobile navigation */}
       {open && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
+        <div className="border-t border-stone-200 bg-white px-4 py-3 dark:border-stone-800 dark:bg-stone-950 lg:hidden">
 
-          <div className="mb-3 flex items-center gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <div className="mb-3 flex items-center gap-3 border-b border-stone-200 pb-4 dark:border-stone-800">
             <Avatar />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{user.full_name}</p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
+              <p className="truncate text-xs text-stone-500">{user.email}</p>
             </div>
           </div>
 
@@ -239,7 +236,7 @@ export default function Navbar({ user, onLogout }) {
                   <Link
                     to={path}
                     onClick={closeMenus}
-                    className="block rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="block rounded-lg px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
                   >
                     {link.name}
                   </Link>
@@ -251,7 +248,7 @@ export default function Navbar({ user, onLogout }) {
               <Link
                 to="/settings"
                 onClick={closeMenus}
-                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"
               >
                 <Settings size={17} />
                 Account Settings

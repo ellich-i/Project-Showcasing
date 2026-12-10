@@ -1,0 +1,42 @@
+-- BSIT year and section for each student
+ALTER TABLE users ADD COLUMN IF NOT EXISTS year_level SMALLINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS section VARCHAR(10);
+
+-- Projects table (matches the teammate's projects.js)
+CREATE TABLE IF NOT EXISTS projects (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(200) NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category VARCHAR(50),
+  technologies TEXT[] NOT NULL DEFAULT '{}',
+  cover_image TEXT,
+  project_url TEXT,
+  github_url TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- If the table already existed, make sure every column the code needs is there
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS technologies TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cover_image TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_url TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS github_url TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE projects ALTER COLUMN category DROP NOT NULL;
+
+-- Photos, videos, documents and links, each with its own caption (no word limit)
+CREATE TABLE IF NOT EXISTS project_media (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  media_type VARCHAR(20) NOT NULL CHECK (media_type IN ('image', 'video', 'document', 'link')),
+  url TEXT NOT NULL,
+  original_name VARCHAR(255),
+  caption TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Kind of work: capstone, course_project, assignment, lab_exercise, personal, competition, teaching_material
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type VARCHAR(30);

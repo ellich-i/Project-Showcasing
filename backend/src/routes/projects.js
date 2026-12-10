@@ -1,4 +1,3 @@
-
 const express = require('express')
 const multer = require('multer')
 const path = require('path')
@@ -42,6 +41,42 @@ const upload = multer({
 
 router.use(authenticate)
 
+// Allowed values (the frontend lists must match these)
+const CATEGORIES = [
+  'Web Development',
+  'Mobile Application',
+  'Desktop Application',
+  'Information Systems',
+  'Game Development',
+  'AI / Machine Learning',
+  'Networking',
+  'Cybersecurity',
+  'IoT / Embedded',
+  'UI/UX & Design',
+  'Other BSIT Projects',
+]
+
+const PROJECT_TYPES = [
+  'capstone',
+  'course_project',
+  'assignment',
+  'lab_exercise',
+  'personal',
+  'competition',
+  'teaching_material',
+]
+
+// Returns an error message, or null if both labels are OK
+function checkLabels(category, projectType) {
+  if (category && !CATEGORIES.includes(category)) {
+    return 'Please choose a valid category.'
+  }
+  if (projectType && !PROJECT_TYPES.includes(projectType)) {
+    return 'Please choose a valid project type.'
+  }
+  return null
+}
+
 // Convert technologies input into a PostgreSQL text array.
 function parseTechnologies(value) {
   if (!value) return []
@@ -57,16 +92,30 @@ function parseTechnologies(value) {
     .slice(0, 20)
 }
 
-// Students: view approved projects.
+// NEW: delete the old cover image file from the uploads folder.
+function removeCoverFile(coverPath) {
+  if (!coverPath) return
+  const filePath = path.join(__dirname, '../..', coverPath)
+  fs.unlink(filePath, () => {})
+}
+
+// View approved projects. Optional filter: ?author=students or ?author=teachers
 router.get('/', async (req, res, next) => {
   try {
+    const { author } = req.query
+
+    // These two strings are fixed in our code (not typed by the user), so they are safe
+    let authorFilter = ''
+    if (author === 'students') authorFilter = "AND u.role = 'student'"
+    if (author === 'teachers') authorFilter = "AND u.role IN ('teacher', 'admin')"
+
     const result = await pool.query(
-      `SELECT p.id, p.user_id, p.title, p.description, p.category,
+      `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type,
               p.technologies, p.cover_image, p.project_url, p.github_url,
-              p.created_at, u.full_name AS student_name
+              p.created_at, u.full_name AS student_name, u.role AS author_role
        FROM projects p
        JOIN users u ON u.id = p.user_id
-       WHERE p.status = 'approved'
+       WHERE p.status = 'approved' ${authorFilter}
        ORDER BY p.created_at DESC`
     )
 
@@ -76,11 +125,11 @@ router.get('/', async (req, res, next) => {
   }
 })
 
-// Students: view their own submissions, including pending/rejected.
+// View your own submissions, including pending/rejected.
 router.get('/mine', async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, user_id, title, description, category, technologies,
+      `SELECT id, user_id, title, description, category, project_type, technologies,
               cover_image, project_url, github_url, status, created_at
        FROM projects
        WHERE user_id = $1
@@ -94,15 +143,27 @@ router.get('/mine', async (req, res, next) => {
   }
 })
 
-// Students: submit a project.
+// Submit a project (students and teachers).
 router.post('/', upload.single('cover_image'), async (req, res, next) => {
   try {
-    const { title, description, category, project_url, github_url } = req.body
+    const {
+      title,
+      description,
+      category,
+      project_type,
+      project_url,
+      github_url,
+    } = req.body
 
     if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({
         message: 'Project title and description are required.',
       })
+    }
+
+    const labelError = checkLabels(category?.trim(), project_type?.trim())
+    if (labelError) {
+      return res.status(400).json({ message: labelError })
     }
 
     const coverImage = req.file
@@ -113,15 +174,16 @@ router.post('/', upload.single('cover_image'), async (req, res, next) => {
 
     const result = await pool.query(
       `INSERT INTO projects
-        (user_id, title, description, category, technologies,
+        (user_id, title, description, category, project_type, technologies,
          cover_image, project_url, github_url, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending')
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
        RETURNING *`,
       [
         req.user.id,
         title.trim(),
         description.trim(),
         category?.trim() || null,
+        project_type?.trim() || null,
         technologies,
         coverImage,
         project_url?.trim() || null,
@@ -130,9 +192,120 @@ router.post('/', upload.single('cover_image'), async (req, res, next) => {
     )
 
     res.status(201).json({
-      message: 'Project submitted. It is waiting for admin approval.',
+      message: 'Project submitted. It is waiting for approval.',
       project: result.rows[0],
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Owner (or admin) can edit a project.
+router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
+  try {
+    const found = await pool.query('SELECT * FROM projects WHERE id = $1', [
+      req.params.id,
+    ])
+    const project = found.rows[0]
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found.' })
+    }
+
+    const isOwner = String(project.user_id) === String(req.user.id)
+    const isAdmin = req.user.role === 'admin'
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: 'You can only edit your own projects.',
+      })
+    }
+
+    const {
+      title,
+      description,
+      category,
+      project_type,
+      project_url,
+      github_url,
+    } = req.body
+
+    if (!title?.trim() || !description?.trim()) {
+      return res.status(400).json({
+        message: 'Project title and description are required.',
+      })
+    }
+
+    const labelError = checkLabels(category?.trim(), project_type?.trim())
+    if (labelError) {
+      return res.status(400).json({ message: labelError })
+    }
+
+    const coverImage = req.file
+      ? `/uploads/projects/${req.file.filename}`
+      : project.cover_image
+
+    const technologies = parseTechnologies(req.body.technologies)
+
+    const result = await pool.query(
+      `UPDATE projects
+       SET title = $1, description = $2, category = $3, project_type = $4,
+           technologies = $5, cover_image = $6, project_url = $7,
+           github_url = $8, updated_at = NOW()
+       WHERE id = $9
+       RETURNING *`,
+      [
+        title.trim(),
+        description.trim(),
+        category?.trim() || null,
+        project_type?.trim() || null,
+        technologies,
+        coverImage,
+        project_url?.trim() || null,
+        github_url?.trim() || null,
+        req.params.id,
+      ]
+    )
+
+    // A new image replaced the old one, so remove the old file.
+    if (req.file && project.cover_image) {
+      removeCoverFile(project.cover_image)
+    }
+
+    res.json({
+      message: 'Project updated.',
+      project: result.rows[0],
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// NEW: owner (or admin) can delete a project.
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const found = await pool.query('SELECT * FROM projects WHERE id = $1', [
+      req.params.id,
+    ])
+    const project = found.rows[0]
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found.' })
+    }
+
+    const isOwner = String(project.user_id) === String(req.user.id)
+    const isAdmin = req.user.role === 'admin'
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: 'You can only delete your own projects.',
+      })
+    }
+
+    await pool.query('DELETE FROM projects WHERE id = $1', [req.params.id])
+    removeCoverFile(project.cover_image)
+
+    res.json({ message: 'Project deleted successfully.' })
   } catch (error) {
     next(error)
   }
