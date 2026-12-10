@@ -14,11 +14,39 @@ const cookie = {
   path: '/',
 }
 
+// Register limiter
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
   message: { message: 'Too many attempts. Try again later.' },
 })
+
+// Login limiter: only FAILED attempts count, successful logins do not
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: {
+    message: 'Too many failed sign-in attempts. Please try again in 15 minutes.',
+  },
+})
+
+// Admin login limiter: stricter and a longer lockout
+const adminLoginLimiter = rateLimit({
+  windowMs: 30 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  message: {
+    message: 'Too many failed sign-in attempts. Please try again in 30 minutes.',
+  },
+})
+
+// Pick the right limiter depending on the login type
+function loginRateLimit(req, res, next) {
+  const chosen =
+    req.body?.account_type === 'admin' ? adminLoginLimiter : loginLimiter
+  return chosen(req, res, next)
+}
 
 router.post('/register', limiter, async (req, res, next) => {
   const {
@@ -110,15 +138,22 @@ router.post('/register', limiter, async (req, res, next) => {
   }
 })
 
-router.post('/login', limiter, async (req, res, next) => {
-  const { email, password } = req.body || {}
+// A fake hash, so a wrong email takes as long as a wrong password
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12)
+
+router.post('/login', loginRateLimit, async (req, res, next) => {
+  const { email, password, account_type, year_level, section } = req.body || {}
+
+  // The login page must say which kind of sign-in this is
+  const allowedTypes = ['student', 'teacher', 'admin']
 
   if (
     typeof email !== 'string' ||
     typeof password !== 'string' ||
     !email.trim() ||
     !password ||
-    Buffer.byteLength(password) > 72
+    Buffer.byteLength(password) > 72 ||
+    !allowedTypes.includes(account_type)
   ) {
     return res.status(400).json({
       message: 'Enter valid credentials.',
@@ -134,29 +169,42 @@ router.post('/login', limiter, async (req, res, next) => {
 
     const user = result.rows[0]
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    // Always check one password, even if the email does not exist
+    const passwordOk = await bcrypt.compare(
+      password,
+      user ? user.password : DUMMY_HASH
+    )
+
+    if (!user || !passwordOk) {
       return res.status(401).json({
         message: 'Invalid email or password.',
       })
     }
 
-    // Student / Teacher check (galing sa login page)
-    const { account_type, year_level, section } = req.body || {}
+    // Admins sign in ONLY through admin mode, and only admins can use it.
+    // Both failures give the same generic message, so nothing is revealed.
+    const isAdminAccount = user.role === 'admin'
+    const isAdminLogin = account_type === 'admin'
 
-    if (account_type === 'teacher') {
-      if (!['teacher', 'admin'].includes(user.role)) {
-        return res.status(403).json({
-          message: 'This is not a teacher account. Choose BSIT Student instead.',
-        })
-      }
-    } else if (account_type === 'student') {
+    if (isAdminAccount !== isAdminLogin) {
+      return res.status(401).json({
+        message: 'Invalid email or password.',
+      })
+    }
+
+    if (account_type === 'teacher' && user.role !== 'teacher') {
+      return res.status(403).json({
+        message: 'This is not a teacher account. Choose BSIT Student instead.',
+      })
+    }
+
+    if (account_type === 'student') {
       if (user.role !== 'student') {
         return res.status(403).json({
           message: 'This is not a student account. Choose Teacher instead.',
         })
       }
 
-      // Kung may naka-save na year level / section, dapat tugma
       if (user.year_level && Number(year_level) !== user.year_level) {
         return res.status(403).json({
           message: 'Year level does not match this account.',
@@ -170,15 +218,18 @@ router.post('/login', limiter, async (req, res, next) => {
       }
     }
 
+    // Admin sessions are short (2 hours). Everyone else: 1 day.
+    const lifetimeSeconds = isAdminAccount ? 2 * 60 * 60 : 24 * 60 * 60
+
     const token = jwt.sign(
       { id: user.id },
       process.env.JWT_SECRET,
-      { algorithm: 'HS256', expiresIn: '1d' }
+      { algorithm: 'HS256', expiresIn: lifetimeSeconds }
     )
 
     res.cookie('token', token, {
       ...cookie,
-      maxAge: 86400000,
+      maxAge: lifetimeSeconds * 1000,
     })
 
     res.json({
