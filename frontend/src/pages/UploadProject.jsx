@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Upload, FolderOpen, Clock, CheckCircle, XCircle } from 'lucide-react'
 import MediaPicker from '../components/MediaPicker'
+import { CATEGORIES, PROJECT_TYPES } from '../data/projectLabels'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
@@ -16,6 +17,7 @@ export default function UploadProject() {
     title: '',
     description: '',
     category: '',
+    project_type: '',
     technologies: '',
     project_url: '',
     github_url: '',
@@ -86,6 +88,7 @@ export default function UploadProject() {
     formData.append('title', form.title)
     formData.append('description', form.description)
     formData.append('category', form.category)
+    formData.append('project_type', form.project_type)
     formData.append('technologies', form.technologies)
     formData.append('project_url', form.project_url)
     formData.append('github_url', form.github_url)
@@ -134,6 +137,7 @@ export default function UploadProject() {
         title: '',
         description: '',
         category: '',
+        project_type: '',
         technologies: '',
         project_url: '',
         github_url: '',
@@ -177,7 +181,7 @@ export default function UploadProject() {
 
         <div className="mb-8">
           <p className="text-sm font-bold tracking-widest text-[#800000] dark:text-[#F5D76E]">
-            STUDENT PORTAL
+            PROJECT PORTAL
           </p>
           <h1 className="mt-2 text-3xl font-black">Upload Your Project</h1>
           <p className="mt-2 text-stone-500 dark:text-stone-400">
@@ -215,6 +219,24 @@ export default function UploadProject() {
             </label>
 
             <label className="block text-sm font-semibold">
+              Project Type *
+              <select
+                name="project_type"
+                value={form.project_type}
+                onChange={update}
+                required
+                className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none focus:border-[#800000] dark:border-white/20 dark:bg-[#2b1717] dark:text-white"
+              >
+                <option value="">What kind of work is this?</option>
+                {PROJECT_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block text-sm font-semibold">
               Category
               <select
                 name="category"
@@ -223,12 +245,11 @@ export default function UploadProject() {
                 className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none focus:border-[#800000] dark:border-white/20 dark:bg-[#2b1717] dark:text-white"
               >
                 <option value="">Select a category</option>
-                <option value="Web Development">Web Development</option>
-                <option value="Mobile Application">Mobile Application</option>
-                <option value="Desktop Application">Desktop Application</option>
-                <option value="UI/UX Design">UI/UX Design</option>
-                <option value="Research">Research</option>
-                <option value="Other">Other</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </label>
 

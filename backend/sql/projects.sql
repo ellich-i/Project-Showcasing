@@ -37,3 +37,6 @@ CREATE TABLE IF NOT EXISTS project_media (
   caption TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Kind of work: capstone, course_project, assignment, lab_exercise, personal, competition, teaching_material
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type VARCHAR(30);
