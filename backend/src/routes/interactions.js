@@ -42,6 +42,7 @@ router.get('/saved', async (req, res, next) => {
               u.full_name AS student_name, u.role AS author_role,
               u.year_level, u.section,
               (SELECT COUNT(*)::int FROM project_likes l WHERE l.project_id = p.id) AS like_count,
+              (SELECT COUNT(*)::int FROM project_views v WHERE v.project_id = p.id) AS views,
               EXISTS (SELECT 1 FROM project_likes l
                       WHERE l.project_id = p.id AND l.user_id = $1) AS liked_by_me,
               TRUE AS saved_by_me,

@@ -50,6 +50,17 @@ export async function apiDelete(path) {
   return readResponse(response)
 }
 
+// For JSON updates like approve / reject.
+export async function apiPatch(path, body = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return readResponse(response)
+}
+
 // NEW: for sending a form with text and an image (used by Edit).
 // method is 'POST' or 'PATCH', and formData is a FormData object.
 export async function apiSendForm(path, method, formData) {

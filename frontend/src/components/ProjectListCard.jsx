@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Eye } from 'lucide-react'
 import { yearSection } from '../api'
 import { projectTypeLabel } from '../data/projectLabels'
 import ProjectActions from './ProjectActions'
@@ -77,13 +78,23 @@ export default function ProjectListCard({ p }) {
           ))}
         </div>
 
-        <ProjectActions
-          className="mt-auto border-t border-stone-200 pt-4 dark:border-stone-800"
-          projectId={p.id}
-          liked={p.liked}
-          likeCount={p.likeCount}
-          saved={p.saved}
-        />
+        <div className="mt-auto flex items-center gap-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+          {/* How many users opened this project */}
+          <span
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400"
+            title="Number of users who viewed this project"
+          >
+            <Eye size={18} /> {p.views ?? 0}
+          </span>
+
+          <ProjectActions
+            className="flex-1"
+            projectId={p.id}
+            liked={p.liked}
+            likeCount={p.likeCount}
+            saved={p.saved}
+          />
+        </div>
       </div>
     </Link>
   )

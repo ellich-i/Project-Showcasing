@@ -67,9 +67,9 @@ router.get('/:id', async (req, res, next) => {
     const project = await pool.query(
       `SELECT p.id, p.user_id, p.title, p.description, p.category,
               p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
-              p.status, p.created_at,
+              p.project_type, p.status, p.rejection_reason, p.created_at,
               u.full_name AS student_name, u.avatar_url AS student_avatar,
-              u.year_level, u.section,
+              u.email AS student_email, u.year_level, u.section,
               (SELECT COUNT(*)::int FROM project_likes l WHERE l.project_id = p.id) AS like_count,
               EXISTS (SELECT 1 FROM project_likes l
                       WHERE l.project_id = p.id AND l.user_id = $2) AS liked_by_me,
@@ -86,10 +86,34 @@ router.get('/:id', async (req, res, next) => {
     if (
       !row ||
       (row.status !== 'approved' &&
-        row.user_id !== req.user.id &&
+        String(row.user_id) !== String(req.user.id) &&
         req.user.role !== 'admin')
     ) {
       return res.status(404).json({ message: 'Project not found.' })
+    }
+
+    // Count a view: approved projects only, and not the owner's own visits.
+    // One row per user, so each person is counted once (unique visitors).
+    const isOwner = String(row.user_id) === String(req.user.id)
+    if (row.status === 'approved' && !isOwner) {
+      await pool.query(
+        `INSERT INTO project_views (user_id, project_id)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id, project_id)
+         DO UPDATE SET last_viewed_at = NOW()`,
+        [req.user.id, row.id]
+      )
+    }
+
+    const viewCount = await pool.query(
+      'SELECT COUNT(*)::int AS total FROM project_views WHERE project_id = $1',
+      [row.id]
+    )
+    row.views = viewCount.rows[0].total
+
+    // Students only see the email of their own project
+    if (!isOwner && req.user.role !== 'admin') {
+      delete row.student_email
     }
 
     const media = await pool.query(

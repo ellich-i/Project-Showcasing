@@ -9,7 +9,8 @@ import CollaboratorInput from './CollaboratorInput'
 const inputClass =
   'mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white'
 
-export default function ProjectOwnerActions({ project }) {
+// canEdit is true only for the owner. Admins get Delete only.
+export default function ProjectOwnerActions({ project, canEdit = true }) {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const navigate = useNavigate()
@@ -19,13 +20,15 @@ export default function ProjectOwnerActions({ project }) {
       <h2 className="text-sm font-extrabold">Manage this project</h2>
 
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#800000] px-4 py-3 text-sm font-bold text-white hover:bg-[#6b0000]"
-        >
-          <Pencil size={16} /> Edit
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#800000] px-4 py-3 text-sm font-bold text-white hover:bg-[#6b0000]"
+          >
+            <Pencil size={16} /> Edit
+          </button>
+        )}
 
         <button
           type="button"
@@ -36,7 +39,7 @@ export default function ProjectOwnerActions({ project }) {
         </button>
       </div>
 
-      {editing && (
+      {canEdit && editing && (
         <EditModal
           project={project}
           onClose={() => setEditing(false)}

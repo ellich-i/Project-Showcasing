@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
+  Eye,
   Users,
   ShieldCheck,
   RefreshCw,
@@ -558,30 +560,13 @@ export default function AdminDashboard({ user }) {
 
                   {/* Actions */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {p.status !== 'approved' && (
-                      <button
-                        type="button"
-                        onClick={() => setStatus(p.id, 'approved')}
-                        disabled={busyId === p.id}
-                        className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-bold text-white hover:bg-green-700 disabled:opacity-50"
-                      >
-                        <CheckCircle size={16} /> Approve
-                      </button>
-                    )}
-
-                    {p.status !== 'rejected' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRejectingId(p.id)
-                          setReason('')
-                        }}
-                        disabled={busyId === p.id}
-                        className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-50"
-                      >
-                        <XCircle size={16} /> Reject
-                      </button>
-                    )}
+                    {/* Open the full project first, then approve or reject there */}
+                    <Link
+                      to={`/projects/${p.id}`}
+                      className="flex items-center gap-1.5 rounded-lg bg-[#800000] px-3 py-2 text-sm font-bold text-white hover:bg-[#600000]"
+                    >
+                      <Eye size={16} /> {p.status === 'pending' ? 'View & review' : 'View'}
+                    </Link>
 
                     <button
                       type="button"
@@ -593,37 +578,6 @@ export default function AdminDashboard({ user }) {
                     </button>
                   </div>
 
-                  {/* Reject box */}
-                  {rejectingId === p.id && (
-                    <div className="mt-3 space-y-2">
-                      <textarea
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        maxLength={500}
-                        rows={3}
-                        placeholder="Tell the owner why this project was rejected..."
-                        className="w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 text-sm outline-none focus:border-[#800000] dark:border-white/20"
-                      />
-
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setStatus(p.id, 'rejected', reason)}
-                          disabled={busyId === p.id || !reason.trim()}
-                          className="rounded-lg bg-[#800000] px-4 py-2 text-sm font-bold text-white hover:bg-[#600000] disabled:opacity-50"
-                        >
-                          Confirm reject
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRejectingId(null)}
-                          className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold dark:border-white/20"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </article>
               ))}
             </div>

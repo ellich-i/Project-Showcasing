@@ -19,6 +19,7 @@ export function normalizeProject(p) {
     section: p.section,
     liked: p.liked_by_me,
     likeCount: p.like_count,
+    views: p.views ?? 0,
     saved: p.saved_by_me,
     team,
   }
