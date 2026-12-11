@@ -69,11 +69,16 @@ router.get('/:id', async (req, res, next) => {
               p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
               p.status, p.created_at,
               u.full_name AS student_name, u.avatar_url AS student_avatar,
-              u.year_level, u.section
+              u.year_level, u.section,
+              (SELECT COUNT(*)::int FROM project_likes l WHERE l.project_id = p.id) AS like_count,
+              EXISTS (SELECT 1 FROM project_likes l
+                      WHERE l.project_id = p.id AND l.user_id = $2) AS liked_by_me,
+              EXISTS (SELECT 1 FROM project_saves s
+                      WHERE s.project_id = p.id AND s.user_id = $2) AS saved_by_me
        FROM projects p
               LEFT JOIN users u ON u.id = p.user_id
        WHERE p.id = $1`,
-      [req.params.id]
+      [req.params.id, req.user.id]
     )
 
     const row = project.rows[0]

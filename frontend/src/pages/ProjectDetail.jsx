@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import StudentAvatar from '../components/StudentAvatar'
 import ProjectOwnerActions from '../components/ProjectOwnerActions'
+import ProjectActions from '../components/ProjectActions'
 import { apiGet, fileUrl, yearSection } from '../api'
 import { projectTeam } from '../data/projectLabels'
 
@@ -91,6 +92,17 @@ export default function ProjectDetail({ user }) {
             )}
             <span className="flex items-center gap-1"><Eye size={14} /> {project.views} views</span>
           </div>
+
+          {project.status === 'approved' && (
+            <ProjectActions
+              className="mt-5"
+              tone="light"
+              projectId={project.id}
+              liked={project.liked_by_me}
+              likeCount={project.like_count}
+              saved={project.saved_by_me}
+            />
+          )}
 
           {project.status !== 'approved' && (
             <p className="mt-4 inline-block rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold uppercase text-yellow-200">

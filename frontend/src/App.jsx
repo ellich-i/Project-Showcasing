@@ -17,6 +17,7 @@ import UploadProject from './pages/UploadProject'
 import ProjectsPage from './pages/MySubmissions'
 import ProjectExplorer from './pages/ProjectExplorer'
 import ProjectDetail from './pages/ProjectDetail'
+import SavedProjects from './pages/SavedProjects'
 import StudentsDirectory from './pages/StudentsDirectory'
 import StudentProfile from './pages/StudentProfile'
 import Settings from './pages/Settings'
@@ -184,6 +185,7 @@ function Site() {
 
       {/* Public gallery with search and filters */}
       <Route path="/projects" element={guard(<ProjectExplorer />)} />
+      <Route path="/saved" element={guard(<SavedProjects />)} />
       <Route path="/projects/:id" element={guard(<ProjectDetail user={user} />)} />
       {/* The student's own submissions (the old Projects page) */}
       <Route path="/my-projects" element={guard(<ProjectsPage />, false, true)} />
