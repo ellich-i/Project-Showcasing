@@ -6,7 +6,7 @@ import {
 import { apiGet, apiDelete, apiSendForm } from '../api'
 import { CATEGORIES, PROJECT_TYPES, TECHNOLOGY_SUGGESTIONS, projectTypeLabel } from '../data/projectLabels'
 import SuggestionInput from '../components/SuggestionInput'
-import CollaboratorInput from '../components/CollaboratorInput'
+import ContributorPicker from '../components/ContributorPicker'
 
 const STATUS = {
   approved: {
@@ -119,7 +119,7 @@ export default function MySubmissions() {
                 className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                                    <div className="min-w-0">
+                  <div className="min-w-0">
                     <h2 className="text-lg font-extrabold">{p.title}</h2>
 
                     {(p.project_type || p.category) && (
@@ -196,10 +196,10 @@ function EditModal({ project, onClose, onSaved }) {
     category: CATEGORIES.includes(project.category) ? project.category : '',
     project_type: project.project_type || '',
     technologies: (project.technologies || []).join(', '),
-    team_members: (project.team_members || []).join(', '),
     project_url: project.project_url || '',
     github_url: project.github_url || '',
   })
+  const [contributors, setContributors] = useState(project.contributors || [])
   const [coverFile, setCoverFile] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -215,6 +215,7 @@ function EditModal({ project, onClose, onSaved }) {
 
     const data = new FormData()
     Object.entries(form).forEach(([key, value]) => data.append(key, value))
+    data.append('contributor_ids', JSON.stringify(contributors.map((p) => p.id)))
     if (coverFile) data.append('cover_image', coverFile)
 
     try {
@@ -300,14 +301,16 @@ function EditModal({ project, onClose, onSaved }) {
             />
           </label>
 
-          <label className="block text-sm font-semibold">
+          <div className="block text-sm font-semibold">
             Collaborators / Creators
-            <CollaboratorInput
-              value={form.team_members}
-              onChange={(team_members) => setForm((prev) => ({ ...prev, team_members }))}
-              className={inputClass}
-            />
-          </label>
+            <div className="mt-1">
+              <ContributorPicker
+                value={contributors}
+                onChange={setContributors}
+                className={inputClass}
+              />
+            </div>
+          </div>
 
           <label className="block text-sm font-semibold">
             Live demo link

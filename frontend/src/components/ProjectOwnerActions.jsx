@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pencil, Trash2, X } from 'lucide-react'
 import { apiDelete, apiSendForm } from '../api'
-import { TECHNOLOGY_SUGGESTIONS } from '../data/projectLabels'
+import { CATEGORIES, PROJECT_TYPES, TECHNOLOGY_SUGGESTIONS } from '../data/projectLabels'
 import SuggestionInput from './SuggestionInput'
-import CollaboratorInput from './CollaboratorInput'
+import ContributorPicker from './ContributorPicker'
 
 const inputClass =
   'mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 outline-none focus:border-[#800000] dark:border-stone-700 dark:bg-stone-900 dark:text-white'
@@ -59,12 +59,13 @@ function EditModal({ project, onClose, onSaved }) {
   const [form, setForm] = useState({
     title: project.title || '',
     description: project.description || '',
-    category: project.category || '',
+    category: CATEGORIES.includes(project.category) ? project.category : '',
+    project_type: project.project_type || '',
     technologies: (project.technologies || []).join(', '),
-    team_members: (project.team_members || []).join(', '),
     project_url: project.project_url || '',
     github_url: project.github_url || '',
   })
+  const [contributors, setContributors] = useState(project.contributors || [])
   const [coverFile, setCoverFile] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -80,6 +81,7 @@ function EditModal({ project, onClose, onSaved }) {
 
     const data = new FormData()
     Object.entries(form).forEach(([key, value]) => data.append(key, value))
+    data.append('contributor_ids', JSON.stringify(contributors.map((p) => p.id)))
     if (coverFile) data.append('cover_image', coverFile)
 
     try {
@@ -120,8 +122,38 @@ function EditModal({ project, onClose, onSaved }) {
           </label>
 
           <label className="block text-sm font-semibold">
+            Project type
+            <select
+              name="project_type"
+              value={form.project_type}
+              onChange={change}
+              required
+              className={inputClass}
+            >
+              <option value="">What kind of work is this?</option>
+              {PROJECT_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block text-sm font-semibold">
             Category
-            <input name="category" value={form.category} onChange={change} className={inputClass} />
+            <select
+              name="category"
+              value={form.category}
+              onChange={change}
+              className={inputClass}
+            >
+              <option value="">Select a category</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="block text-sm font-semibold">
@@ -135,14 +167,16 @@ function EditModal({ project, onClose, onSaved }) {
             />
           </label>
 
-          <label className="block text-sm font-semibold">
+          <div className="block text-sm font-semibold">
             Collaborators / Creators
-            <CollaboratorInput
-              value={form.team_members}
-              onChange={(team_members) => setForm((prev) => ({ ...prev, team_members }))}
-              className={inputClass}
-            />
-          </label>
+            <div className="mt-1">
+              <ContributorPicker
+                value={contributors}
+                onChange={setContributors}
+                className={inputClass}
+              />
+            </div>
+          </div>
 
           <label className="block text-sm font-semibold">
             Live demo link

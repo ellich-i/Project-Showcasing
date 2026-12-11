@@ -49,8 +49,9 @@ router.get('/collaborators', async (req, res, next) => {
     const result = await pool.query(
       `SELECT id, full_name, role
        FROM users
-       WHERE status = 'active' AND role IN ('student', 'teacher')
-       ORDER BY role, full_name`
+       WHERE status = 'active' AND role IN ('student', 'teacher') AND id <> $1
+       ORDER BY role, full_name`,
+      [req.user.id]
     )
 
     res.set('Cache-Control', 'no-store')
@@ -253,7 +254,7 @@ router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
     // Remove the profile picture file too
     const avatar = found.rows[0].avatar_url
     if (avatar) {
-      fs.unlink(path.join(__dirname, '../..', avatar), () => {})
+      fs.unlink(path.join(__dirname, '../..', avatar), () => { })
     }
 
     res.json({
