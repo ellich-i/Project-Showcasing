@@ -28,3 +28,9 @@ CREATE TABLE IF NOT EXISTS teacher_codes (
   used_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   used_at TIMESTAMPTZ
 );
+-- Unique student identification number
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS student_id VARCHAR(30);
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_student_id_unique
+ON users (student_id);

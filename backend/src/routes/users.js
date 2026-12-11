@@ -1,4 +1,3 @@
-
 const express = require('express')
 const bcrypt = require('bcryptjs')
 const multer = require('multer')
@@ -40,6 +39,50 @@ const upload = multer({
 
 router.use(authenticate)
 
+// Get all active BSIT students
+router.get('/students', async (req, res, next) => {
+  try {
+    const search = typeof req.query.q === 'string'
+      ? req.query.q.trim()
+      : ''
+
+    const result = await pool.query(
+      `SELECT
+        u.id,
+        u.full_name,
+        u.avatar_url,
+        u.bio,
+        u.year_level,
+        u.section,
+        (
+          SELECT COUNT(*)::int
+          FROM projects p
+          WHERE p.user_id = u.id
+          AND p.status = 'approved'
+        ) AS project_count,
+        ARRAY(
+          SELECT DISTINCT skill
+          FROM projects p
+          CROSS JOIN LATERAL unnest(p.technologies) AS t(skill)
+          WHERE p.user_id = u.id
+          AND p.status = 'approved'
+          ORDER BY skill
+        ) AS skills
+      FROM users u
+      WHERE u.role = 'student'
+        AND u.status = 'active'
+        AND u.full_name ILIKE $1
+      ORDER BY u.full_name`,
+      [`%${search}%`]
+    )
+
+    res.set('Cache-Control', 'no-store')
+    res.json({ students: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/profile', (req, res) => {
   res.json({ user: req.user })
 })
@@ -68,11 +111,15 @@ router.put('/profile', async (req, res, next) => {
     !full_name.trim() ||
     full_name.trim().length > 150
   ) {
-    return res.status(400).json({ message: 'Enter a valid full name.' })
+    return res.status(400).json({
+      message: 'Enter a valid full name.'
+    })
   }
 
   if (bio !== undefined && (typeof bio !== 'string' || bio.length > 300)) {
-    return res.status(400).json({ message: 'Bio must be 300 characters or fewer.' })
+    return res.status(400).json({
+      message: 'Bio must be 300 characters or fewer.'
+    })
   }
 
   try {
@@ -84,7 +131,10 @@ router.put('/profile', async (req, res, next) => {
       [full_name.trim(), bio?.trim() || null, req.user.id]
     )
 
-    res.json({ message: 'Profile updated.', user: result.rows[0] })
+    res.json({
+      message: 'Profile updated.',
+      user: result.rows[0]
+    })
   } catch (error) {
     next(error)
   }
@@ -93,11 +143,15 @@ router.put('/profile', async (req, res, next) => {
 router.put('/avatar', (req, res, next) => {
   upload.single('avatar')(req, res, async (error) => {
     if (error) {
-      return res.status(400).json({ message: error.message })
+      return res.status(400).json({
+        message: error.message
+      })
     }
 
     if (!req.file) {
-      return res.status(400).json({ message: 'Choose an image first.' })
+      return res.status(400).json({
+        message: 'Choose an image first.'
+      })
     }
 
     try {
@@ -111,9 +165,12 @@ router.put('/avatar', (req, res, next) => {
         [avatarUrl, req.user.id]
       )
 
-      res.json({ message: 'Profile picture updated.', user: result.rows[0] })
+      res.json({
+        message: 'Profile picture updated.',
+        user: result.rows[0]
+      })
     } catch (dbError) {
-      fs.unlink(req.file.path, () => { })
+      fs.unlink(req.file.path, () => {})
       next(dbError)
     }
   })
@@ -157,7 +214,9 @@ router.put('/password', async (req, res, next) => {
       [hash, req.user.id]
     )
 
-    res.json({ message: 'Password changed successfully.' })
+    res.json({
+      message: 'Password changed successfully.'
+    })
   } catch (error) {
     next(error)
   }
@@ -184,17 +243,26 @@ router.patch('/admin/users/:id/status', requireAdmin, async (req, res, next) => 
     const { status } = req.body || {}
 
     if (!Number.isInteger(id) || !['active', 'suspended'].includes(status)) {
-      return res.status(400).json({ message: 'Invalid request.' })
+      return res.status(400).json({
+        message: 'Invalid request.'
+      })
     }
 
     if (id === req.user.id) {
-      return res.status(400).json({ message: 'You cannot change your own account.' })
+      return res.status(400).json({
+        message: 'You cannot change your own account.'
+      })
     }
 
-    const found = await pool.query('SELECT role FROM users WHERE id = $1', [id])
+    const found = await pool.query(
+      'SELECT role FROM users WHERE id = $1',
+      [id]
+    )
 
     if (!found.rows.length) {
-      return res.status(404).json({ message: 'User not found.' })
+      return res.status(404).json({
+        message: 'User not found.'
+      })
     }
 
     if (found.rows[0].role === 'admin') {
@@ -211,7 +279,9 @@ router.patch('/admin/users/:id/status', requireAdmin, async (req, res, next) => 
     )
 
     res.json({
-      message: status === 'suspended' ? 'Account suspended.' : 'Account reactivated.',
+      message: status === 'suspended'
+        ? 'Account suspended.'
+        : 'Account reactivated.',
       user: result.rows[0],
     })
   } catch (error) {
@@ -219,17 +289,22 @@ router.patch('/admin/users/:id/status', requireAdmin, async (req, res, next) => 
   }
 })
 
-// Admin: delete an account. Their projects are KEPT (the owner becomes empty).
+// Admin: delete an account.
+// Their projects are kept as Former member.
 router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id)
 
     if (!Number.isInteger(id)) {
-      return res.status(400).json({ message: 'Invalid request.' })
+      return res.status(400).json({
+        message: 'Invalid request.'
+      })
     }
 
     if (id === req.user.id) {
-      return res.status(400).json({ message: 'You cannot delete your own account.' })
+      return res.status(400).json({
+        message: 'You cannot delete your own account.'
+      })
     }
 
     const found = await pool.query(
@@ -238,7 +313,9 @@ router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
     )
 
     if (!found.rows.length) {
-      return res.status(404).json({ message: 'User not found.' })
+      return res.status(404).json({
+        message: 'User not found.'
+      })
     }
 
     if (found.rows[0].role === 'admin') {
@@ -247,11 +324,16 @@ router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
       })
     }
 
-    // The database sets projects.user_id to empty, so the projects stay
-    await pool.query('DELETE FROM users WHERE id = $1', [id])
+    // The database sets projects.user_id to empty,
+    // so the projects stay.
+    await pool.query(
+      'DELETE FROM users WHERE id = $1',
+      [id]
+    )
 
-    // Remove the profile picture file too
+    // Remove the profile picture file too.
     const avatar = found.rows[0].avatar_url
+
     if (avatar) {
       fs.unlink(path.join(__dirname, '../..', avatar), () => {})
     }
@@ -263,7 +345,8 @@ router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
     next(error)
   }
 })
-// Makes a random password like "kP7xQm2NdR4w" (no look-alike letters)
+
+// Generate a random temporary password.
 function makeTemporaryPassword() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
 
@@ -273,18 +356,23 @@ function makeTemporaryPassword() {
   ).join('')
 }
 
-// Admin: make a teacher an administrator, or an administrator a teacher
+// Admin: make a teacher an administrator,
+// or an administrator a teacher.
 router.patch('/admin/users/:id/role', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id)
     const { role } = req.body || {}
 
     if (!Number.isInteger(id) || !['teacher', 'admin'].includes(role)) {
-      return res.status(400).json({ message: 'Invalid request.' })
+      return res.status(400).json({
+        message: 'Invalid request.'
+      })
     }
 
     if (id === req.user.id) {
-      return res.status(400).json({ message: 'You cannot change your own role.' })
+      return res.status(400).json({
+        message: 'You cannot change your own role.'
+      })
     }
 
     const found = await pool.query(
@@ -293,7 +381,9 @@ router.patch('/admin/users/:id/role', requireAdmin, async (req, res, next) => {
     )
 
     if (!found.rows.length) {
-      return res.status(404).json({ message: 'User not found.' })
+      return res.status(404).json({
+        message: 'User not found.'
+      })
     }
 
     const current = found.rows[0]
@@ -329,13 +419,16 @@ router.patch('/admin/users/:id/role', requireAdmin, async (req, res, next) => {
   }
 })
 
-// Admin: create a temporary password for a student or teacher (shown once)
+// Admin: create a temporary password
+// for a student or teacher.
 router.post('/admin/users/:id/reset-password', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id)
 
     if (!Number.isInteger(id)) {
-      return res.status(400).json({ message: 'Invalid request.' })
+      return res.status(400).json({
+        message: 'Invalid request.'
+      })
     }
 
     if (id === req.user.id) {
@@ -344,10 +437,15 @@ router.post('/admin/users/:id/reset-password', requireAdmin, async (req, res, ne
       })
     }
 
-    const found = await pool.query('SELECT role FROM users WHERE id = $1', [id])
+    const found = await pool.query(
+      'SELECT role FROM users WHERE id = $1',
+      [id]
+    )
 
     if (!found.rows.length) {
-      return res.status(404).json({ message: 'User not found.' })
+      return res.status(404).json({
+        message: 'User not found.'
+      })
     }
 
     if (found.rows[0].role === 'admin') {
@@ -365,6 +463,7 @@ router.post('/admin/users/:id/reset-password', requireAdmin, async (req, res, ne
     )
 
     res.set('Cache-Control', 'no-store')
+
     res.json({
       message: 'Temporary password created. Share it with the user privately.',
       temporary_password: temporaryPassword,
@@ -374,7 +473,7 @@ router.post('/admin/users/:id/reset-password', requireAdmin, async (req, res, ne
   }
 })
 
-// Makes a code like "K7P2-9XQM" (stored as 8 characters, no look-alike letters)
+// Generate a random teacher access code.
 function makeTeacherCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
@@ -384,7 +483,8 @@ function makeTeacherCode() {
   ).join('')
 }
 
-// Admin: list all teacher codes (active, used, expired)
+// Admin: list all teacher codes
+// (active, used, expired).
 router.get('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
   try {
     const result = await pool.query(
@@ -407,10 +507,13 @@ router.get('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
   }
 })
 
-// Admin: create a code for one teacher (valid for 7 days, works once)
+// Admin: create a code for one teacher.
+// Valid for 7 days and works once.
 router.post('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
   try {
-    const label = typeof req.body?.label === 'string' ? req.body.label.trim() : ''
+    const label = typeof req.body?.label === 'string'
+      ? req.body.label.trim()
+      : ''
 
     if (!label || label.length > 100) {
       return res.status(400).json({
@@ -432,24 +535,29 @@ router.post('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
           code: result.rows[0],
         })
       } catch (error) {
-        // 23505 = this random code already exists, so try a new one
+        // If the generated code already exists,
+        // generate another one.
         if (error.code !== '23505') throw error
       }
     }
 
-    res.status(500).json({ message: 'Could not create a code. Please try again.' })
+    res.status(500).json({
+      message: 'Could not create a code. Please try again.'
+    })
   } catch (error) {
     next(error)
   }
 })
 
-// Admin: revoke a code that has not been used yet
+// Admin: revoke a code that has not been used yet.
 router.delete('/admin/teacher-codes/:id', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id)
 
     if (!Number.isInteger(id)) {
-      return res.status(400).json({ message: 'Invalid request.' })
+      return res.status(400).json({
+        message: 'Invalid request.'
+      })
     }
 
     const result = await pool.query(
@@ -463,7 +571,90 @@ router.delete('/admin/teacher-codes/:id', requireAdmin, async (req, res, next) =
       })
     }
 
-    res.json({ message: 'Code revoked.' })
+    res.json({
+      message: 'Code revoked.'
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Get individual student profile and approved projects
+router.get('/students/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (
+      !Number.isInteger(id) ||
+      id < 1 ||
+      id > 2147483647
+    ) {
+      return res.status(400).json({
+        message: 'Invalid student ID.',
+      })
+    }
+
+    // Get student information
+    const studentResult = await pool.query(
+      `SELECT
+        u.id,
+        u.full_name,
+        u.avatar_url,
+        u.bio,
+        u.year_level,
+        u.section,
+        (
+          SELECT COUNT(*)::int
+          FROM projects p
+          WHERE p.user_id = u.id
+          AND p.status = 'approved'
+        ) AS project_count,
+        ARRAY(
+          SELECT DISTINCT skill
+          FROM projects p
+          CROSS JOIN LATERAL
+            unnest(p.technologies) AS t(skill)
+          WHERE p.user_id = u.id
+          AND p.status = 'approved'
+          ORDER BY skill
+        ) AS skills
+      FROM users u
+      WHERE u.id = $1
+        AND u.role = 'student'
+        AND u.status = 'active'`,
+      [id]
+    )
+
+    if (!studentResult.rows.length) {
+      return res.status(404).json({
+        message: 'Student not found.',
+      })
+    }
+
+    const student = studentResult.rows[0]
+
+    // Get all approved projects of this student
+    const projectsResult = await pool.query(
+      `SELECT
+        p.*,
+        u.full_name AS student_name,
+        u.avatar_url AS student_avatar,
+        u.year_level,
+        u.section
+      FROM projects p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.user_id = $1
+        AND p.status = 'approved'
+      ORDER BY p.created_at DESC`,
+      [id]
+    )
+
+    res.set('Cache-Control', 'no-store')
+
+    res.json({
+      student,
+      projects: projectsResult.rows,
+    })
   } catch (error) {
     next(error)
   }

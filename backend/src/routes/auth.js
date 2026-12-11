@@ -14,14 +14,14 @@ const cookie = {
   path: '/',
 }
 
-// Register limiter
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
-  message: { message: 'Too many attempts. Try again later.' },
+  message: {
+    message: 'Too many attempts. Try again later.',
+  },
 })
 
-// Login limiter: only FAILED attempts count, successful logins do not
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -31,7 +31,6 @@ const loginLimiter = rateLimit({
   },
 })
 
-// Admin login limiter: stricter and a longer lockout
 const adminLoginLimiter = rateLimit({
   windowMs: 30 * 60 * 1000,
   limit: 5,
@@ -41,13 +40,16 @@ const adminLoginLimiter = rateLimit({
   },
 })
 
-// Pick the right limiter depending on the login type
 function loginRateLimit(req, res, next) {
   const chosen =
-    req.body?.account_type === 'admin' ? adminLoginLimiter : loginLimiter
+    req.body?.account_type === 'admin'
+      ? adminLoginLimiter
+      : loginLimiter
+
   return chosen(req, res, next)
 }
 
+// REGISTER
 router.post('/register', limiter, async (req, res, next) => {
   const {
     full_name,
@@ -57,6 +59,7 @@ router.post('/register', limiter, async (req, res, next) => {
     year_level,
     section,
     teacher_code,
+    student_id,
   } = req.body || {}
 
   if (
@@ -75,15 +78,21 @@ router.post('/register', limiter, async (req, res, next) => {
     })
   }
 
-  // Student o Teacher? (default: student)
+  if (!['student', 'teacher'].includes(account_type)) {
+    return res.status(400).json({
+      message: 'Choose a valid account type.',
+    })
+  }
+
   const isTeacher = account_type === 'teacher'
+
   let role = 'student'
   let year = null
   let sectionValue = null
   let teacherCode = ''
+  let studentId = null
 
   if (isTeacher) {
-    // Codes look like K7P2-9XQM. Ignore capital letters, spaces and dashes.
     teacherCode =
       typeof teacher_code === 'string'
         ? teacher_code.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -97,10 +106,23 @@ router.post('/register', limiter, async (req, res, next) => {
 
     role = 'teacher'
   } else {
+    // STUDENT ID VALIDATION
+    studentId =
+      typeof student_id === 'string'
+        ? student_id.trim().toUpperCase()
+        : ''
+
+    if (!/^[A-Z0-9-]{1,30}$/.test(studentId)) {
+      return res.status(400).json({
+        message: 'Enter a valid Student ID.',
+      })
+    }
+
     year = Number(year_level)
 
-    // Section must look like "BSIT 3-1" and match the chosen year
-    const sectionPattern = new RegExp(`^BSIT ${year}-[1-9]$`)
+    const sectionPattern = new RegExp(
+      `^BSIT ${year}-[1-9]$`
+    )
 
     if (
       !Number.isInteger(year) ||
@@ -121,12 +143,40 @@ router.post('/register', limiter, async (req, res, next) => {
   let createdUserId = null
 
   try {
-    // Teachers: use up their one-time code. One query does the check AND the
-    // marking, so two people can never use the same code at the same time.
+    // Check duplicate email
+    const existingEmail = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      [email.trim().toLowerCase()]
+    )
+
+    if (existingEmail.rows.length > 0) {
+      return res.status(409).json({
+        message: 'Email is already registered.',
+      })
+    }
+
+    // Check duplicate Student ID
+    if (!isTeacher) {
+      const existingStudent = await pool.query(
+        'SELECT id FROM users WHERE student_id = $1',
+        [studentId]
+      )
+
+      if (existingStudent.rows.length > 0) {
+        return res.status(409).json({
+          message: 'Student ID is already registered.',
+        })
+      }
+    }
+
+    // Teacher access code
     if (isTeacher) {
       const claimed = await pool.query(
-        `UPDATE teacher_codes SET used_at = NOW()
-         WHERE code = $1 AND used_at IS NULL AND expires_at > NOW()
+        `UPDATE teacher_codes
+         SET used_at = NOW()
+         WHERE code = $1
+           AND used_at IS NULL
+           AND expires_at > NOW()
          RETURNING id`,
         [teacherCode]
       )
@@ -142,16 +192,41 @@ router.post('/register', limiter, async (req, res, next) => {
 
     const hash = await bcrypt.hash(password, 12)
 
+    // Save registered account
     const result = await pool.query(
-      `INSERT INTO users (full_name, email, password, role, year_level, section)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, full_name, email, role, year_level, section, avatar_url, bio`,
-      [full_name.trim(), email.trim().toLowerCase(), hash, role, year, sectionValue]
+      `INSERT INTO users (
+        full_name,
+        email,
+        password,
+        role,
+        year_level,
+        section,
+        student_id
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING
+        id,
+        full_name,
+        email,
+        role,
+        year_level,
+        section,
+        student_id,
+        avatar_url,
+        bio`,
+      [
+        full_name.trim(),
+        email.trim().toLowerCase(),
+        hash,
+        role,
+        year,
+        sectionValue,
+        studentId,
+      ]
     )
 
     createdUserId = result.rows[0].id
 
-    // Remember who used the code
     if (claimedCodeId) {
       await pool.query(
         'UPDATE teacher_codes SET used_by = $1 WHERE id = $2',
@@ -164,21 +239,25 @@ router.post('/register', limiter, async (req, res, next) => {
       user: result.rows[0],
     })
   } catch (error) {
-    // The account was not created, so give the code back
     if (claimedCodeId && !createdUserId) {
       try {
         await pool.query(
-          'UPDATE teacher_codes SET used_at = NULL, used_by = NULL WHERE id = $1',
+          `UPDATE teacher_codes
+           SET used_at = NULL, used_by = NULL
+           WHERE id = $1`,
           [claimedCodeId]
         )
       } catch {
-        // ignore: the original error is what matters
+        // Preserve the original error
       }
     }
 
     if (error.code === '23505') {
       return res.status(409).json({
-        message: 'Email is already registered.',
+        message:
+          error.constraint === 'users_student_id_unique'
+            ? 'Student ID is already registered.'
+            : 'Email is already registered.',
       })
     }
 
@@ -186,13 +265,22 @@ router.post('/register', limiter, async (req, res, next) => {
   }
 })
 
-// A fake hash, so a wrong email takes as long as a wrong password
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12)
+// Prevent account enumeration through password timing
+const DUMMY_HASH = bcrypt.hashSync(
+  'not-a-real-password',
+  12
+)
 
+// LOGIN
 router.post('/login', loginRateLimit, async (req, res, next) => {
-  const { email, password, account_type, year_level, section } = req.body || {}
+  const {
+    email,
+    password,
+    account_type,
+    year_level,
+    section,
+  } = req.body || {}
 
-  // The login page must say which kind of sign-in this is
   const allowedTypes = ['student', 'teacher', 'admin']
 
   if (
@@ -209,15 +297,44 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
   }
 
   try {
+    const identifier = email.trim()
+
+    // Students may use either email or Student ID.
+    // Teachers and admins continue using email.
+    const useStudentId =
+      account_type === 'student' &&
+      !identifier.includes('@')
+
     const result = await pool.query(
-      `SELECT id, full_name, email, password, role, status, year_level, section, avatar_url, bio
-       FROM users WHERE email = $1`,
-      [email.trim().toLowerCase()]
+      `SELECT
+        id,
+        full_name,
+        email,
+        password,
+        role,
+        status,
+        year_level,
+        section,
+        student_id,
+        avatar_url,
+        bio
+       FROM users
+       WHERE (
+         $2 = false AND email = $1
+       ) OR (
+         $2 = true
+         AND role = 'student'
+         AND student_id = $3
+       )`,
+      [
+        identifier.toLowerCase(),
+        useStudentId,
+        identifier.toUpperCase(),
+      ]
     )
 
     const user = result.rows[0]
 
-    // Always check one password, even if the email does not exist
     const passwordOk = await bcrypt.compare(
       password,
       user ? user.password : DUMMY_HASH
@@ -225,34 +342,37 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
 
     if (!user || !passwordOk) {
       return res.status(401).json({
-        message: 'Invalid email or password.',
+        message: 'Invalid credentials or password.',
       })
     }
 
-    // Admins sign in ONLY through admin mode, and only admins can use it.
-    // Both failures give the same generic message, so nothing is revealed.
     const isAdminAccount = user.role === 'admin'
     const isAdminLogin = account_type === 'admin'
 
     if (isAdminAccount !== isAdminLogin) {
       return res.status(401).json({
-        message: 'Invalid email or password.',
+        message: 'Invalid credentials or password.',
       })
     }
-    
-    // Suspended accounts cannot sign in (only shown after a correct password)
+
+    // Suspended account
     if (user.status !== 'active') {
       return res.status(403).json({
         message: 'This account is suspended. Please contact your administrator.',
       })
     }
 
-    if (account_type === 'teacher' && user.role !== 'teacher') {
+    // Teacher account validation
+    if (
+      account_type === 'teacher' &&
+      user.role !== 'teacher'
+    ) {
       return res.status(403).json({
         message: 'This is not a teacher account. Choose BSIT Student instead.',
       })
     }
 
+    // Student account validation
     if (account_type === 'student') {
       if (user.role !== 'student') {
         return res.status(403).json({
@@ -260,26 +380,36 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
         })
       }
 
-      if (user.year_level && Number(year_level) !== user.year_level) {
+      if (
+        user.year_level &&
+        Number(year_level) !== user.year_level
+      ) {
         return res.status(403).json({
           message: 'Year level does not match this account.',
         })
       }
 
-      if (user.section && section !== user.section) {
+      if (
+        user.section &&
+        section !== user.section
+      ) {
         return res.status(403).json({
           message: 'Section does not match this account.',
         })
       }
     }
 
-    // Admin sessions are short (2 hours). Everyone else: 1 day.
-    const lifetimeSeconds = isAdminAccount ? 2 * 60 * 60 : 24 * 60 * 60
+    const lifetimeSeconds = isAdminAccount
+      ? 2 * 60 * 60
+      : 24 * 60 * 60
 
     const token = jwt.sign(
       { id: user.id },
       process.env.JWT_SECRET,
-      { algorithm: 'HS256', expiresIn: lifetimeSeconds }
+      {
+        algorithm: 'HS256',
+        expiresIn: lifetimeSeconds,
+      }
     )
 
     res.cookie('token', token, {
@@ -295,6 +425,7 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
         role: user.role,
         year_level: user.year_level,
         section: user.section,
+        student_id: user.student_id,
         avatar_url: user.avatar_url,
         bio: user.bio,
       },
@@ -304,13 +435,20 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
   }
 })
 
+// CURRENT USER
 router.get('/me', authenticate, (req, res) => {
-  res.json({ user: req.user })
+  res.json({
+    user: req.user,
+  })
 })
 
+// LOGOUT
 router.post('/logout', (req, res) => {
   res.clearCookie('token', cookie)
-  res.json({ message: 'Logout successful.' })
+
+  res.json({
+    message: 'Logout successful.',
+  })
 })
 
 module.exports = router
