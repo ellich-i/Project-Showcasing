@@ -83,6 +83,9 @@ export default function AuthPage({ register = false, onLogin }) {
 
   const isTeacher = accountType === 'teacher'
 
+  const isAdmin = accountType === 'admin'
+  const isStudent = accountType === 'student'
+
   const field =
     'mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60'
 
@@ -101,7 +104,7 @@ export default function AuthPage({ register = false, onLogin }) {
       return
     }
 
-    if (!isTeacher && (!form.year_level || !form.section)) {
+    if (isStudent && (!form.year_level || !form.section)) {
       setError('Please choose your year level and section.')
       return
     }
@@ -112,15 +115,15 @@ export default function AuthPage({ register = false, onLogin }) {
       const { full_name, email, password } = form
 
       // LOGIN: ipinapadala rin kung student o teacher (at year/section)
-      let body = isTeacher
-        ? { email, password, account_type: 'teacher' }
-        : {
+      let body = isStudent
+        ? {
           email,
           password,
           account_type: 'student',
           year_level: Number(form.year_level),
           section: form.section,
         }
+        : { email, password, account_type: accountType }
 
       if (register) {
         body = isTeacher
@@ -191,8 +194,8 @@ export default function AuthPage({ register = false, onLogin }) {
                 })
               }
               className={`rounded-xl border py-2.5 text-sm font-extrabold transition ${selected
-                  ? 'border-primary bg-primary text-white shadow-sm'
-                  : 'border-line bg-surface text-ink hover:border-primary/50'
+                ? 'border-primary bg-primary text-white shadow-sm'
+                : 'border-line bg-surface text-ink hover:border-primary/50'
                 }`}
             >
               {year.label}
@@ -352,12 +355,16 @@ export default function AuthPage({ register = false, onLogin }) {
               ? isTeacher
                 ? 'Teacher information'
                 : 'Student information'
-              : 'Welcome Back'}
+              : isAdmin
+                ? 'Administrator sign in'
+                : 'Welcome Back'}
           </h2>
           <p className="mt-1.5 text-sm text-ink-muted">
             {register
               ? 'Use your real details so your account can be verified by your teachers.'
-              : 'Choose your account type, then sign in to the BSIT Project Showcase.'}
+              : isAdmin
+                ? 'Authorized administrators only.'
+                : 'Choose your account type, then sign in to the BSIT Project Showcase.'}
           </p>
 
           {/* Success message after registering */}
@@ -380,31 +387,33 @@ export default function AuthPage({ register = false, onLogin }) {
             </p>
           )}
 
-          {/* Student / Teacher switch (Register at Login) */}
-          <div className="mt-5 flex gap-1 rounded-xl border border-line bg-surface-muted p-1">
-            <button
-              type="button"
-              onClick={() => setAccountType('student')}
-              className={tabClass(accountType === 'student')}
-            >
-              <GraduationCap size={16} />
-              BSIT Student
-            </button>
+          {/* Student / Teacher switch (hidden in admin mode) */}
+          {!isAdmin && (
+            <div className="mt-5 flex gap-1 rounded-xl border border-line bg-surface-muted p-1">
+              <button
+                type="button"
+                onClick={() => setAccountType('student')}
+                className={tabClass(accountType === 'student')}
+              >
+                <GraduationCap size={16} />
+                BSIT Student
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setAccountType('teacher')}
-              className={tabClass(accountType === 'teacher')}
-            >
-              <ShieldCheck size={16} />
-              Teacher
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setAccountType('teacher')}
+                className={tabClass(accountType === 'teacher')}
+              >
+                <ShieldCheck size={16} />
+                Teacher
+              </button>
+            </div>
+          )}
 
           <form onSubmit={submit} className="mt-5 space-y-4">
 
             {/* ---------- LOGIN: year level + section (student lang) ---------- */}
-            {!register && !isTeacher && (
+            {!register && isStudent && (
               <div className="grid gap-3 sm:grid-cols-2">
                 {yearField}
                 {sectionField}
@@ -520,7 +529,7 @@ export default function AuthPage({ register = false, onLogin }) {
             </div>
 
             {/* ---------- RESET PASSWORD (login only, after 2 failed tries) ---------- */}
-            {!register && failedAttempts >= 2 && (
+            {!register && !isAdmin && failedAttempts >= 2 && (
               <div className="space-y-2">
                 <button
                   type="button"
@@ -554,21 +563,62 @@ export default function AuthPage({ register = false, onLogin }) {
                   ? isTeacher
                     ? 'Create teacher account'
                     : 'Create student account'
-                  : isTeacher
-                    ? 'Sign in as teacher'
-                    : 'Sign in as student'}
+                  : isAdmin
+                    ? 'Sign in as administrator'
+                    : isTeacher
+                      ? 'Sign in as teacher'
+                      : 'Sign in as student'}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-sm text-ink-muted">
-            {register ? 'Already registered?' : "Don't have an account?"}{' '}
-            <Link
-              to={register ? '/login' : '/register'}
-              className="font-bold text-primary hover:underline dark:text-accent-400"
-            >
-              {register ? 'Login to your account' : 'Register'}
-            </Link>
-          </p>
+          {!isAdmin && (
+            <p className="mt-5 text-center text-sm text-ink-muted">
+              {register ? 'Already registered?' : "Don't have an account?"}{' '}
+              <Link
+                to={register ? '/login' : '/register'}
+                className="font-bold text-primary hover:underline dark:text-accent-400"
+              >
+                {register ? 'Login to your account' : 'Register'}
+              </Link>
+            </p>
+          )}
+
+          {/* Small admin link (login page only) */}
+          {!register && (
+            <p className="mt-3 text-center text-xs text-ink-muted">
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType('student')
+                    setError('')
+                    setFailedAttempts(0)
+                    setForm({ ...form, password: '' })
+                  }}
+                  className="font-bold text-primary hover:underline dark:text-accent-400"
+                >
+                  Back to regular sign in
+                </button>
+              ) : (
+                <>
+                  Administrator?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountType('admin')
+                      setError('')
+                      setFailedAttempts(0)
+                      setShowResetNotice(false)
+                      setForm({ ...form, password: '' })
+                    }}
+                    className="font-bold text-primary hover:underline dark:text-accent-400"
+                  >
+                    Sign in here
+                  </button>
+                </>
+              )}
+            </p>
+          )}
         </div>
       </section>
     </main>

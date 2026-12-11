@@ -6,6 +6,7 @@ import {
 import StudentAvatar from '../components/StudentAvatar'
 import ProjectOwnerActions from '../components/ProjectOwnerActions'
 import { apiGet, fileUrl, yearSection } from '../api'
+import { projectTeam } from '../data/projectLabels'
 
 export default function ProjectDetail({ user }) {
   const { id } = useParams()
@@ -61,7 +62,7 @@ export default function ProjectDetail({ user }) {
   const documents = media.filter((m) => m.media_type === 'document')
   const links = media.filter((m) => m.media_type === 'link')
   const cover = fileUrl(project.cover_image)
-  const team = project.team_members || []
+  const team = projectTeam(project.team_members || [])
 
   return (
     <main className="min-h-screen bg-[#F7F5F2] pb-16 dark:bg-stone-950">
@@ -80,11 +81,11 @@ export default function ProjectDetail({ user }) {
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">{project.title}</h1>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/80">
-            <Link to={`/students/${project.user_id}`} className="flex items-center gap-2 hover:text-white">
-              <StudentAvatar name={project.student_name} src={project.student_avatar} size="h-8 w-8" text="text-xs" />
-              <span className="font-semibold">{project.student_name}</span>
+            <AuthorLink userId={project.user_id} className="flex items-center gap-2 hover:text-white">
+              <StudentAvatar name={project.student_name || 'Former member'} src={project.student_avatar} size="h-8 w-8" text="text-xs" />
+              <span className="font-semibold">{project.student_name || 'Former member'}</span>
               {yearSection(project) && <span className="text-white/60">· {yearSection(project)}</span>}
-            </Link>
+            </AuthorLink>
             {project.school_year && (
               <span className="flex items-center gap-1"><Calendar size={14} /> {project.school_year}</span>
             )}
@@ -204,9 +205,9 @@ export default function ProjectDetail({ user }) {
         {/* Side column */}
         <aside className="space-y-5">
           {user &&
-  (String(user.id) === String(project.user_id) || user.role === 'admin') && (
-    <ProjectOwnerActions project={project} />
-  )}
+            (String(user.id) === String(project.user_id) || user.role === 'admin') && (
+              <ProjectOwnerActions project={project} />
+            )}
           {(project.project_url || project.github_url) && (
             <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
               {project.project_url && (
@@ -255,15 +256,27 @@ export default function ProjectDetail({ user }) {
             </h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
-                <Link to={`/students/${project.user_id}`} className="font-semibold text-[#800000] hover:underline dark:text-[#F5D76E]">
-                  {project.student_name}
-                </Link>
+                <AuthorLink userId={project.user_id} className="font-semibold text-[#800000] hover:underline dark:text-[#F5D76E]">
+                  {project.student_name || 'Former member'}
+                </AuthorLink>
                 <span className="text-stone-500"> (owner)</span>
               </li>
-              {team.map((name) => (
-                <li key={name} className="text-stone-600 dark:text-stone-300">{name}</li>
+              {team.names.map((name, index) => (
+                <li key={`${name}-${index}`} className="text-stone-600 dark:text-stone-300">{name}</li>
               ))}
             </ul>
+            {team.roles.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {team.roles.map((role) => (
+                  <span
+                    key={role}
+                    className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                  >
+                    {role === 'student' ? 'Students' : 'Teachers / Professors'}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -285,5 +298,18 @@ export default function ProjectDetail({ user }) {
         </div>
       )}
     </main>
+  )
+}
+
+// Links to the student's profile, or shows plain text for a former member
+function AuthorLink({ userId, children, className, ...props }) {
+  if (!userId) {
+    return <span className={className}>{children}</span>
+  }
+
+  return (
+    <Link to={`/students/${userId}`} className={className} {...props}>
+      {children}
+    </Link>
   )
 }

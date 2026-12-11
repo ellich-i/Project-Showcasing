@@ -54,7 +54,7 @@ function parseList(value) {
 }
 
 function removeUploaded(files) {
-  ;(files || []).forEach((file) => fs.unlink(file.path, () => {}))
+  ; (files || []).forEach((file) => fs.unlink(file.path, () => { }))
 }
 
 router.use(authenticate)
@@ -66,12 +66,12 @@ router.get('/:id', async (req, res, next) => {
 
     const project = await pool.query(
       `SELECT p.id, p.user_id, p.title, p.description, p.category,
-              p.technologies, p.cover_image, p.project_url, p.github_url,
+              p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
               p.status, p.created_at,
               u.full_name AS student_name, u.avatar_url AS student_avatar,
               u.year_level, u.section
        FROM projects p
-       JOIN users u ON u.id = p.user_id
+              LEFT JOIN users u ON u.id = p.user_id
        WHERE p.id = $1`,
       [req.params.id]
     )
@@ -210,7 +210,7 @@ router.delete('/media/:mediaId', async (req, res, next) => {
     }
 
     if (result.rows[0].media_type !== 'link') {
-      fs.unlink(path.join(__dirname, '../..', result.rows[0].url), () => {})
+      fs.unlink(path.join(__dirname, '../..', result.rows[0].url), () => { })
     }
 
     res.json({ message: 'Removed.' })

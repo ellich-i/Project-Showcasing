@@ -33,6 +33,7 @@ function ProtectedRoute({
   authLoading,
   children,
   adminOnly = false,
+  noAdmin = false,
 }) {
   if (authLoading) {
     return (
@@ -46,6 +47,12 @@ function ProtectedRoute({
 
   if (adminOnly && user.role !== 'admin') {
     return <Navigate to="/dashboard" replace />
+  }
+
+
+  // Pages that admins don't use (they have their own dashboard)
+  if (noAdmin && user.role === 'admin') {
+    return <Navigate to="/admin/dashboard" replace />
   }
 
   return children
@@ -121,8 +128,13 @@ function Site() {
     location.pathname === '/register'
 
   // Small helper so every page below stays short.
-  const guard = (page, adminOnly = false) => (
-    <ProtectedRoute user={user} authLoading={authLoading} adminOnly={adminOnly}>
+  const guard = (page, adminOnly = false, noAdmin = false) => (
+    <ProtectedRoute
+      user={user}
+      authLoading={authLoading}
+      adminOnly={adminOnly}
+      noAdmin={noAdmin}
+    >
       {page}
     </ProtectedRoute>
   )
@@ -156,7 +168,7 @@ function Site() {
 
       <Route path="/" element={guard(<Navigate to="/dashboard" replace />)} />
 
-      <Route path="/dashboard" element={guard(<Dashboard user={user} />)} />
+      <Route path="/dashboard" element={guard(<Dashboard user={user} />, false, true)} />
 
       <Route
         path="/admin/dashboard"
@@ -168,13 +180,13 @@ function Site() {
         element={guard(<Settings user={user} onUserUpdated={handleUserUpdated} />)}
       />
 
-      <Route path="/upload-project" element={guard(<UploadProject />)} />
+      <Route path="/upload-project" element={guard(<UploadProject />, false, true)} />
 
       {/* Public gallery with search and filters */}
       <Route path="/projects" element={guard(<ProjectExplorer />)} />
       <Route path="/projects/:id" element={guard(<ProjectDetail user={user} />)} />
       {/* The student's own submissions (the old Projects page) */}
-      <Route path="/my-projects" element={guard(<ProjectsPage />)} />
+      <Route path="/my-projects" element={guard(<ProjectsPage />, false, true)} />
 
       <Route path="/students" element={guard(<StudentsDirectory />)} />
       <Route path="/students/:id" element={guard(<StudentProfile />)} />

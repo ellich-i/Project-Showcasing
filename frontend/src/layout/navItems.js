@@ -49,7 +49,8 @@ export function getNavGroups(user) {
     },
   ]
 
-  return groups
+    // Admins manage the platform, so they don't get the "My Work" group
+  return isAdmin ? groups.filter((group) => group.label !== 'My Work') : groups
 }
 
 // Used by the top bar to show the page title.

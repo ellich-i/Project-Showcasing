@@ -44,6 +44,22 @@ router.get('/profile', (req, res) => {
   res.json({ user: req.user })
 })
 
+router.get('/collaborators', async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, full_name, role
+       FROM users
+       WHERE status = 'active' AND role IN ('student', 'teacher')
+       ORDER BY role, full_name`
+    )
+
+    res.set('Cache-Control', 'no-store')
+    res.json({ users: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.put('/profile', async (req, res, next) => {
   const { full_name, bio } = req.body || {}
 
@@ -97,7 +113,7 @@ router.put('/avatar', (req, res, next) => {
 
       res.json({ message: 'Profile picture updated.', user: result.rows[0] })
     } catch (dbError) {
-      fs.unlink(req.file.path, () => {})
+      fs.unlink(req.file.path, () => { })
       next(dbError)
     }
   })
@@ -151,11 +167,303 @@ router.put('/password', async (req, res, next) => {
 router.get('/admin/users', requireAdmin, async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, full_name, email, role, avatar_url, bio, created_at
+      `SELECT id, full_name, email, role, status, avatar_url, bio, created_at
        FROM users ORDER BY created_at DESC`
     )
 
     res.json({ users: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: suspend or reactivate an account
+router.patch('/admin/users/:id/status', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    const { status } = req.body || {}
+
+    if (!Number.isInteger(id) || !['active', 'suspended'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot change your own account.' })
+    }
+
+    const found = await pool.query('SELECT role FROM users WHERE id = $1', [id])
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    if (found.rows[0].role === 'admin') {
+      return res.status(400).json({
+        message: 'Administrator accounts cannot be suspended.',
+      })
+    }
+
+    const result = await pool.query(
+      `UPDATE users SET status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, full_name, email, role, status`,
+      [status, id]
+    )
+
+    res.json({
+      message: status === 'suspended' ? 'Account suspended.' : 'Account reactivated.',
+      user: result.rows[0],
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: delete an account. Their projects are KEPT (the owner becomes empty).
+router.delete('/admin/users/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot delete your own account.' })
+    }
+
+    const found = await pool.query(
+      'SELECT role, avatar_url FROM users WHERE id = $1',
+      [id]
+    )
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    if (found.rows[0].role === 'admin') {
+      return res.status(400).json({
+        message: 'Administrator accounts cannot be deleted.',
+      })
+    }
+
+    // The database sets projects.user_id to empty, so the projects stay
+    await pool.query('DELETE FROM users WHERE id = $1', [id])
+
+    // Remove the profile picture file too
+    const avatar = found.rows[0].avatar_url
+    if (avatar) {
+      fs.unlink(path.join(__dirname, '../..', avatar), () => {})
+    }
+
+    res.json({
+      message: 'Account deleted. Their projects were kept as "Former member".',
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+// Makes a random password like "kP7xQm2NdR4w" (no look-alike letters)
+function makeTemporaryPassword() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+
+  return Array.from(
+    { length: 12 },
+    () => alphabet[crypto.randomInt(alphabet.length)]
+  ).join('')
+}
+
+// Admin: make a teacher an administrator, or an administrator a teacher
+router.patch('/admin/users/:id/role', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    const { role } = req.body || {}
+
+    if (!Number.isInteger(id) || !['teacher', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({ message: 'You cannot change your own role.' })
+    }
+
+    const found = await pool.query(
+      'SELECT role, status FROM users WHERE id = $1',
+      [id]
+    )
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    const current = found.rows[0]
+
+    if (current.role === 'student') {
+      return res.status(400).json({
+        message: 'Only teachers can be made administrators.',
+      })
+    }
+
+    if (role === 'admin' && current.status !== 'active') {
+      return res.status(400).json({
+        message: 'Reactivate this account before making it an administrator.',
+      })
+    }
+
+    const result = await pool.query(
+      `UPDATE users SET role = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, full_name, email, role, status`,
+      [role, id]
+    )
+
+    res.json({
+      message:
+        role === 'admin'
+          ? 'Account is now an administrator.'
+          : 'Account is now a teacher.',
+      user: result.rows[0],
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: create a temporary password for a student or teacher (shown once)
+router.post('/admin/users/:id/reset-password', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    if (id === req.user.id) {
+      return res.status(400).json({
+        message: 'Use Settings to change your own password.',
+      })
+    }
+
+    const found = await pool.query('SELECT role FROM users WHERE id = $1', [id])
+
+    if (!found.rows.length) {
+      return res.status(404).json({ message: 'User not found.' })
+    }
+
+    if (found.rows[0].role === 'admin') {
+      return res.status(400).json({
+        message: 'Administrator passwords cannot be reset here.',
+      })
+    }
+
+    const temporaryPassword = makeTemporaryPassword()
+    const hash = await bcrypt.hash(temporaryPassword, 12)
+
+    await pool.query(
+      'UPDATE users SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      [hash, id]
+    )
+
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      message: 'Temporary password created. Share it with the user privately.',
+      temporary_password: temporaryPassword,
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Makes a code like "K7P2-9XQM" (stored as 8 characters, no look-alike letters)
+function makeTeacherCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+  return Array.from(
+    { length: 8 },
+    () => alphabet[crypto.randomInt(alphabet.length)]
+  ).join('')
+}
+
+// Admin: list all teacher codes (active, used, expired)
+router.get('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT c.id, c.code, c.label, c.created_at, c.expires_at, c.used_at,
+              u.full_name AS used_by_name,
+              CASE
+                WHEN c.used_at IS NOT NULL THEN 'used'
+                WHEN c.expires_at < NOW() THEN 'expired'
+                ELSE 'active'
+              END AS state
+       FROM teacher_codes c
+       LEFT JOIN users u ON u.id = c.used_by
+       ORDER BY c.created_at DESC`
+    )
+
+    res.set('Cache-Control', 'no-store')
+    res.json({ codes: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: create a code for one teacher (valid for 7 days, works once)
+router.post('/admin/teacher-codes', requireAdmin, async (req, res, next) => {
+  try {
+    const label = typeof req.body?.label === 'string' ? req.body.label.trim() : ''
+
+    if (!label || label.length > 100) {
+      return res.status(400).json({
+        message: 'Enter who this code is for (up to 100 characters).',
+      })
+    }
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const result = await pool.query(
+          `INSERT INTO teacher_codes (code, label, created_by, expires_at)
+           VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')
+           RETURNING id, code, label, created_at, expires_at`,
+          [makeTeacherCode(), label, req.user.id]
+        )
+
+        return res.status(201).json({
+          message: 'Teacher code created.',
+          code: result.rows[0],
+        })
+      } catch (error) {
+        // 23505 = this random code already exists, so try a new one
+        if (error.code !== '23505') throw error
+      }
+    }
+
+    res.status(500).json({ message: 'Could not create a code. Please try again.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Admin: revoke a code that has not been used yet
+router.delete('/admin/teacher-codes/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: 'Invalid request.' })
+    }
+
+    const result = await pool.query(
+      'DELETE FROM teacher_codes WHERE id = $1 AND used_at IS NULL RETURNING id',
+      [id]
+    )
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        message: 'Code not found, or it was already used.',
+      })
+    }
+
+    res.json({ message: 'Code revoked.' })
   } catch (error) {
     next(error)
   }

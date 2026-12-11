@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS projects (
   description TEXT NOT NULL DEFAULT '',
   category VARCHAR(50),
   technologies TEXT[] NOT NULL DEFAULT '{}',
+  team_members TEXT[] NOT NULL DEFAULT '{}',
   cover_image TEXT,
   project_url TEXT,
   github_url TEXT,
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS projects (
 
 -- If the table already existed, make sure every column the code needs is there
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS technologies TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS team_members TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS cover_image TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_url TEXT;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS github_url TEXT;
@@ -40,3 +42,13 @@ CREATE TABLE IF NOT EXISTS project_media (
 
 -- Kind of work: capstone, course_project, assignment, lab_exercise, personal, competition, teaching_material
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_type VARCHAR(30);
+
+-- Why a project was rejected (shown to the student)
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+
+
+-- Keep projects when an account is deleted (the owner shows as "Former member")
+ALTER TABLE projects ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_user_id_fkey;
+ALTER TABLE projects ADD CONSTRAINT projects_user_id_fkey
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;

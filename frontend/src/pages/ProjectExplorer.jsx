@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Plus } from 'lucide-react'
 import { apiGet, fileUrl } from '../api'
-import { CATEGORIES, PROJECT_TYPES, projectTypeLabel } from '../data/projectLabels'
+import { CATEGORIES, PROJECT_TYPES, projectTeam, projectTypeLabel } from '../data/projectLabels'
 
 const AUTHOR_TABS = [
   { value: 'all', label: 'All' },
@@ -12,6 +12,8 @@ const AUTHOR_TABS = [
 
 // Make the API data easy to use
 function normalize(p) {
+  const team = projectTeam(p.team_members || [])
+
   return {
     id: p.id,
     title: p.title || 'Untitled project',
@@ -19,9 +21,10 @@ function normalize(p) {
     category: p.category || '',
     tech: p.technologies || [],
     cover: fileUrl(p.cover_image),
-    student: p.student_name || '',
+    student: p.student_name || 'Former member',
     projectType: p.project_type || '',
     authorRole: p.author_role || '',
+    team,
   }
 }
 
@@ -68,7 +71,7 @@ export default function ProjectExplorer() {
     return projects.filter((p) => {
       const matchesCategory = category === 'all' || p.category === category
       const matchesType = projectType === 'all' || p.projectType === projectType
-      const text = [p.title, p.description, p.student, p.category, ...p.tech]
+      const text = [p.title, p.description, p.student, p.category, ...p.tech, ...p.team.names]
         .join(' ')
         .toLowerCase()
       return matchesCategory && matchesType && (!q || text.includes(q))
@@ -101,8 +104,8 @@ export default function ProjectExplorer() {
             type="button"
             onClick={() => setAuthor(tab.value)}
             className={`rounded-lg px-4 py-2 text-sm font-bold transition ${author === tab.value
-                ? 'bg-[#800000] text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
+              ? 'bg-[#800000] text-white shadow-sm'
+              : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
               }`}
           >
             {tab.label}
@@ -187,7 +190,7 @@ export default function ProjectExplorer() {
               )}
 
               <div className="p-5">
-                                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {p.category && (
                     <p className="text-xs font-bold uppercase tracking-widest text-[#800000] dark:text-[#F5D76E]">
                       {p.category}
@@ -204,7 +207,25 @@ export default function ProjectExplorer() {
 
                 {p.student && (
                   <p className="mt-1 text-sm opacity-70">                  by {p.student}
-                  {p.authorRole && p.authorRole !== 'student' ? ' · Faculty' : ''}</p>
+                    {p.authorRole && p.authorRole !== 'student' ? ' · Faculty' : ''}</p>
+                )}
+
+                {p.team.names.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Collaborators: {p.team.names.join(', ')}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {p.team.roles.map((role) => (
+                        <span
+                          key={role}
+                          className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                        >
+                          {role === 'student' ? 'Students' : 'Teachers / Professors'}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
                 <p className="mt-3 line-clamp-3 text-sm opacity-80">

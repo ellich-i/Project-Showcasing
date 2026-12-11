@@ -15,12 +15,17 @@ async function authenticate(req, res, next) {
     })
 
     const result = await pool.query(
-      'SELECT id, full_name, email, role, avatar_url, bio FROM users WHERE id = $1',
+      'SELECT id, full_name, email, role, status, avatar_url, bio FROM users WHERE id = $1',
       [decoded.id]
     )
 
     if (!result.rows.length) {
       return res.status(401).json({ message: 'Account not found.' })
+    }
+    
+    // Suspended accounts are signed out right away, even with a valid cookie
+    if (result.rows[0].status !== 'active') {
+      return res.status(401).json({ message: 'Please sign in again.' })
     }
 
     req.user = result.rows[0]
