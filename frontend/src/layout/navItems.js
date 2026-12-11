@@ -6,6 +6,7 @@ import {
   Layers,
   UploadCloud,
   FolderHeart,
+  Bookmark,
   Settings,
   Info,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ export function getNavGroups(user) {
       label: 'Showcase',
       items: [
         { name: 'Projects', path: '/projects', icon: FolderOpen },
+        { name: 'Saved', path: '/saved', icon: Bookmark },
         { name: 'Students', path: '/students', icon: Users },
         { name: 'Tech Stack', path: '/technologies', icon: Layers },
       ],
@@ -56,6 +58,7 @@ export function getNavGroups(user) {
 // Used by the top bar to show the page title.
 export function getPageTitle(pathname) {
   if (pathname.startsWith('/admin')) return 'Admin Dashboard'
+  if (pathname.startsWith('/saved')) return 'Saved Projects'
   if (pathname.startsWith('/projects/')) return 'Project Details'
   if (pathname.startsWith('/projects')) return 'Projects'
   if (pathname.startsWith('/students/')) return 'Student Profile'

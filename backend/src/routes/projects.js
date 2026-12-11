@@ -211,11 +211,19 @@ router.get('/', async (req, res, next) => {
     const result = await pool.query(
       `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type,
               p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
-              p.created_at, u.full_name AS student_name, u.role AS author_role
+              p.created_at, u.full_name AS student_name, u.role AS author_role,
+              u.year_level, u.section,
+              (SELECT COUNT(*)::int FROM project_likes l WHERE l.project_id = p.id) AS like_count,
+              (SELECT COUNT(*)::int FROM project_views v WHERE v.project_id = p.id) AS views,
+              EXISTS (SELECT 1 FROM project_likes l
+                      WHERE l.project_id = p.id AND l.user_id = $1) AS liked_by_me,
+              EXISTS (SELECT 1 FROM project_saves s
+                      WHERE s.project_id = p.id AND s.user_id = $1) AS saved_by_me
        FROM projects p
        LEFT JOIN users u ON u.id = p.user_id
        WHERE p.status = 'approved' ${authorFilter}
-       ORDER BY p.created_at DESC`
+       ORDER BY p.created_at DESC`,
+      [req.user.id]
     )
 
     res.json({ projects: result.rows })
@@ -323,7 +331,7 @@ router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next
   }
 })
 
-// Owner (or admin) can edit a project.
+// Only the owner can edit a project (admins review, they don't edit).
 router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
   try {
     const found = await pool.query('SELECT * FROM projects WHERE id = $1', [
@@ -336,11 +344,10 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
     }
 
     const isOwner = String(project.user_id) === String(req.user.id)
-    const isAdmin = req.user.role === 'admin'
 
-    if (!isOwner && !isAdmin) {
+    if (!isOwner) {
       return res.status(403).json({
-        message: 'You can only edit your own projects.',
+        message: 'Only the owner can edit this project.',
       })
     }
 
