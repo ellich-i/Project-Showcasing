@@ -1,32 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Plus } from 'lucide-react'
-import { apiGet, fileUrl } from '../api'
-import { CATEGORIES, PROJECT_TYPES, projectTeam, projectTypeLabel } from '../data/projectLabels'
+import { apiGet } from '../api'
+import { CATEGORIES, PROJECT_TYPES } from '../data/projectLabels'
+import { normalizeProject as normalize } from '../data/normalizeProject'
+import ProjectListCard from '../components/ProjectListCard'
 
 const AUTHOR_TABS = [
   { value: 'all', label: 'All' },
   { value: 'students', label: 'Students' },
   { value: 'teachers', label: 'Teachers / Professors' },
 ]
-
-// Make the API data easy to use
-function normalize(p) {
-  const team = projectTeam(p.team_members || [])
-
-  return {
-    id: p.id,
-    title: p.title || 'Untitled project',
-    description: p.description || '',
-    category: p.category || '',
-    tech: p.technologies || [],
-    cover: fileUrl(p.cover_image),
-    student: p.student_name || 'Former member',
-    projectType: p.project_type || '',
-    authorRole: p.author_role || '',
-    team,
-  }
-}
 
 export default function ProjectExplorer() {
   const [searchParams] = useSearchParams()
@@ -175,75 +159,7 @@ export default function ProjectExplorer() {
       ) : (
         <section className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p) => (
-            <Link
-              key={p.id}
-              to={`/projects/${p.id}`}
-              className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-[#800000] hover:shadow-lg dark:border-stone-800 dark:bg-stone-900"
-            >
-              {p.cover && (
-                <img
-                  src={p.cover}
-                  alt={p.title}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover"
-                />
-              )}
-
-              <div className="p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  {p.category && (
-                    <p className="text-xs font-bold uppercase tracking-widest text-[#800000] dark:text-[#F5D76E]">
-                      {p.category}
-                    </p>
-                  )}
-                  {p.projectType && (
-                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-200">
-                      {projectTypeLabel(p.projectType)}
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="mt-1 text-lg font-extrabold">{p.title}</h2>
-
-                {p.student && (
-                  <p className="mt-1 text-sm opacity-70">                  by {p.student}
-                    {p.authorRole && p.authorRole !== 'student' ? ' · Faculty' : ''}</p>
-                )}
-
-                {p.team.names.length > 0 && (
-                  <div className="mt-3">
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Collaborators: {p.team.names.join(', ')}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {p.team.roles.map((role) => (
-                        <span
-                          key={role}
-                          className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-200"
-                        >
-                          {role === 'student' ? 'Students' : 'Teachers / Professors'}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <p className="mt-3 line-clamp-3 text-sm opacity-80">
-                  {p.description}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {p.tech.map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-full bg-[#800000]/10 px-3 py-1 text-xs font-semibold text-[#800000] dark:bg-[#F5D76E]/15 dark:text-[#F5D76E]"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </Link>
+            <ProjectListCard key={p.id} p={p} />
           ))}
         </section>
       )}

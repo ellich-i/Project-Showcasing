@@ -46,6 +46,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', require('./routes/auth'))
 app.use('/api/users', require('./routes/users'))
+app.use('/api/projects', require('./routes/interactions')) // likes + saved
 app.use('/api/projects', require('./routes/projects')) // NEW
 app.use('/api/projects', require('./routes/projectMedia'))
 

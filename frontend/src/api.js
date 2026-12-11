@@ -30,6 +30,17 @@ export async function apiGet(path) {
   return readResponse(response)
 }
 
+// For simple actions like Like and Save (no form, no files).
+export async function apiPost(path, body = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return readResponse(response)
+}
+
 // NEW: for deleting things (used by the Delete button).
 export async function apiDelete(path) {
   const response = await fetch(`${API_BASE}${path}`, {
