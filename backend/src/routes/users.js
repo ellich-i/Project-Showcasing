@@ -640,7 +640,8 @@ router.get('/students/:id', async (req, res, next) => {
         u.full_name AS student_name,
         u.avatar_url AS student_avatar,
         u.year_level,
-        u.section
+        u.section,
+        (SELECT COUNT(*)::int FROM project_views v WHERE v.project_id = p.id) AS views
       FROM projects p
       JOIN users u ON u.id = p.user_id
       WHERE p.user_id = $1
