@@ -87,7 +87,7 @@ router.get('/:id', async (req, res, next) => {
       !row ||
       (row.status !== 'approved' &&
         String(row.user_id) !== String(req.user.id) &&
-        req.user.role !== 'admin')
+        !['admin', 'teacher'].includes(req.user.role))
     ) {
       return res.status(404).json({ message: 'Project not found.' })
     }

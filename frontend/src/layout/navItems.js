@@ -9,6 +9,7 @@ import {
   Bookmark,
   Settings,
   Info,
+  ClipboardCheck,
 } from 'lucide-react'
 
 // Builds the sidebar groups. Admins get an extra "Admin" shortcut.
@@ -50,13 +51,17 @@ export function getNavGroups(user) {
       ],
     },
   ]
-
-    // Admins manage the platform, so they don't get the "My Work" group
+  // Teachers can review projects too
+  if (user?.role === 'teacher') {
+    groups[0].items.push({ name: 'Review Projects', path: '/review', icon: ClipboardCheck })
+  }
+  // Admins manage the platform, so they don't get the "My Work" group
   return isAdmin ? groups.filter((group) => group.label !== 'My Work') : groups
 }
 
 // Used by the top bar to show the page title.
 export function getPageTitle(pathname) {
+  if (pathname.startsWith('/review')) return 'Review Projects'
   if (pathname.startsWith('/admin')) return 'Admin Dashboard'
   if (pathname.startsWith('/saved')) return 'Saved Projects'
   if (pathname.startsWith('/projects/')) return 'Project Details'

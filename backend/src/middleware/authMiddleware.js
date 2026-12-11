@@ -47,4 +47,13 @@ function requireAdmin(req, res, next) {
   next()
 }
 
-module.exports = { authenticate, requireAdmin }
+// Admins and teachers can review projects
+function requireReviewer(req, res, next) {
+  if (!req.user || !['admin', 'teacher'].includes(req.user.role)) {
+    return res.status(403).json({ message: 'Reviewer access required.' })
+  }
+
+  next()
+}
+
+module.exports = { authenticate, requireAdmin, requireReviewer }
