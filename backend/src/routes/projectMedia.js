@@ -65,7 +65,7 @@ router.get('/:id', async (req, res, next) => {
     if (!/^\d+$/.test(req.params.id)) return next()
 
     const project = await pool.query(
-      `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type
+      `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type,
               p.technologies, p.team_members, p.cover_image, p.project_url, p.github_url,
               p.project_type, p.status, p.rejection_reason, p.created_at,
               u.full_name AS student_name, u.avatar_url AS student_avatar,
@@ -122,7 +122,7 @@ router.get('/:id', async (req, res, next) => {
       [req.params.id]
     )
 
-      const contributors = await pool.query(
+    const contributors = await pool.query(
       `SELECT u.id, u.full_name, u.role
        FROM project_contributors c
        JOIN users u ON u.id = c.user_id
