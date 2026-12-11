@@ -21,6 +21,7 @@ import SavedProjects from './pages/SavedProjects'
 import StudentsDirectory from './pages/StudentsDirectory'
 import StudentProfile from './pages/StudentProfile'
 import Settings from './pages/Settings'
+import ReviewProjects from './pages/ReviewProjects'
 
 import {
   TechnologiesPage,
@@ -182,7 +183,7 @@ function Site() {
       />
 
       <Route path="/upload-project" element={guard(<UploadProject />, false, true)} />
-
+      <Route path="/review" element={guard(<ReviewProjects user={user} />)} />
       {/* Public gallery with search and filters */}
       <Route path="/projects" element={guard(<ProjectExplorer />)} />
       <Route path="/saved" element={guard(<SavedProjects />)} />

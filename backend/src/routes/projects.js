@@ -5,7 +5,7 @@ const fs = require('fs')
 const { randomUUID } = require('crypto')
 
 const pool = require('../db')
-const { authenticate, requireAdmin } = require('../middleware/authMiddleware')
+const { authenticate, requireAdmin, requireReviewer } = require('../middleware/authMiddleware')
 
 const router = express.Router()
 
@@ -452,7 +452,7 @@ router.delete('/:id', async (req, res, next) => {
 })
 
 // Admin: view all submissions.
-router.get('/admin/all', requireAdmin, async (req, res, next) => {
+router.get('/admin/all', requireReviewer, async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT p.*, u.full_name AS student_name, u.email AS student_email,
@@ -469,7 +469,7 @@ router.get('/admin/all', requireAdmin, async (req, res, next) => {
 })
 
 // Admin: approve or reject a project (a reason is required to reject).
-router.patch('/admin/:id/status', requireAdmin, async (req, res, next) => {
+router.patch('/admin/:id/status', requireReviewer, async (req, res, next) => {
   try {
     const { status, reason } = req.body
 
@@ -492,7 +492,17 @@ router.patch('/admin/:id/status', requireAdmin, async (req, res, next) => {
         message: 'The reason must be 500 characters or fewer.',
       })
     }
+    // A teacher cannot review their own project (admins are exempt)
+    if (req.user.role === 'teacher') {
+      const owner = await pool.query(
+        'SELECT user_id FROM projects WHERE id = $1',
+        [req.params.id]
+      )
 
+      if (owner.rows[0] && String(owner.rows[0].user_id) === String(req.user.id)) {
+        return res.status(403).json({ message: 'You cannot review your own project.' })
+      }
+    }
     const result = await pool.query(
       `UPDATE projects
        SET status = $1, rejection_reason = $2, updated_at = NOW()

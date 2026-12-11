@@ -83,6 +83,7 @@ export default function ProjectDetail({ user }) {
     !!user && (project.contributors || []).some((p) => p.id === user.id)
   const isOwner = user && String(user.id) === String(project.user_id)
   const isAdmin = user?.role === 'admin'
+  const canReview = isAdmin || (user?.role === 'teacher' && !isOwner)
 
   return (
     <main className="min-h-screen bg-[#F7F5F2] pb-16 dark:bg-stone-950">
@@ -90,11 +91,11 @@ export default function ProjectDetail({ user }) {
       <section className="tech-hero px-6 py-10 text-white">
         <div className="mx-auto max-w-5xl">
           <Link
-            to={isAdmin && project.status !== 'approved' ? '/admin/dashboard' : '/projects'}
+            to={canReview && project.status !== 'approved' ? (isAdmin ? '/admin/dashboard' : '/review') : '/projects'}
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#F5D76E]"
           >
             <ArrowLeft size={16} />
-            {isAdmin && project.status !== 'approved' ? 'Back to moderation' : 'All projects'}
+            {canReview && project.status !== 'approved' ? 'Back to moderation' : 'All projects'}
           </Link>
 
           {project.category && (
@@ -261,7 +262,7 @@ export default function ProjectDetail({ user }) {
               </button>
             </div>
           )}
-          {isAdmin && (
+          {canReview && (
             <AdminReviewPanel
               project={project}
               onChanged={(updated) => setProject((prev) => ({ ...prev, ...updated }))}
