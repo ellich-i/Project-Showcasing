@@ -52,3 +52,16 @@ ALTER TABLE projects ALTER COLUMN user_id DROP NOT NULL;
 ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_user_id_fkey;
 ALTER TABLE projects ADD CONSTRAINT projects_user_id_fkey
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+  
+-- People credited on a project (the owner stays in projects.user_id).
+-- If an account is deleted, only its credit disappears.
+CREATE TABLE IF NOT EXISTS project_contributors (
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  added_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (project_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_contributors_user
+  ON project_contributors (user_id);

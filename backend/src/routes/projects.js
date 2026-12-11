@@ -118,6 +118,79 @@ function parseTeamMembers(value) {
     .slice(0, 50)
 }
 
+// Reads the contributor ids sent by the form (a JSON list like "[3,7]")
+function parseContributorIds(value) {
+  if (!value) return []
+
+  let list = value
+
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value)
+    } catch {
+      return null
+    }
+  }
+
+  if (!Array.isArray(list) || list.length > 20) return null
+
+  const ids = list.map(Number)
+
+  if (!ids.every((id) => Number.isInteger(id) && id > 0)) return null
+
+  return [...new Set(ids)]
+}
+
+// Checks the picked people. Only active students/teachers can be NEWLY added.
+// People already credited on this project can stay.
+async function resolveContributors(raw, ownerId, projectId) {
+  const ids = parseContributorIds(raw)
+
+  if (ids === null) return { error: 'Invalid collaborator list.' }
+
+  const wanted = ids.filter((id) => id !== ownerId)
+
+  if (!wanted.length) return { ids: [] }
+
+  const found = await pool.query(
+    `SELECT u.id FROM users u
+     WHERE u.id = ANY($1::int[])
+       AND u.role IN ('student', 'teacher')
+       AND (
+         u.status = 'active'
+         OR EXISTS (
+           SELECT 1 FROM project_contributors c
+           WHERE c.project_id = $2 AND c.user_id = u.id
+         )
+       )`,
+    [wanted, projectId || 0]
+  )
+
+  if (found.rows.length !== wanted.length) {
+    return { error: 'One or more collaborators are not available.' }
+  }
+
+  return { ids: wanted }
+}
+
+// Makes the saved list match the picked list
+async function saveContributors(projectId, ids) {
+  await pool.query(
+    `DELETE FROM project_contributors
+     WHERE project_id = $1 AND NOT (user_id = ANY($2::int[]))`,
+    [projectId, ids]
+  )
+
+  if (ids.length) {
+    await pool.query(
+      `INSERT INTO project_contributors (project_id, user_id)
+       SELECT $1, UNNEST($2::int[])
+       ON CONFLICT DO NOTHING`,
+      [projectId, ids]
+    )
+  }
+}
+
 // NEW: delete the old cover image file from the uploads folder.
 function removeCoverFile(coverPath) {
   if (!coverPath) return
@@ -163,11 +236,22 @@ router.get('/', async (req, res, next) => {
 router.get('/mine', async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, user_id, title, description, category, project_type, technologies, team_members,
-                            cover_image, project_url, github_url, status, rejection_reason, created_at
-       FROM projects
-       WHERE user_id = $1
-       ORDER BY created_at DESC`,
+      `SELECT p.id, p.user_id, p.title, p.description, p.category, p.project_type,
+              p.technologies, p.team_members, p.cover_image, p.project_url,
+              p.github_url, p.status, p.rejection_reason, p.created_at,
+              COALESCE(
+                (SELECT json_agg(
+                          json_build_object('id', u.id, 'full_name', u.full_name, 'role', u.role)
+                          ORDER BY u.full_name
+                        )
+                 FROM project_contributors c
+                 JOIN users u ON u.id = c.user_id
+                 WHERE c.project_id = p.id),
+                '[]'::json
+              ) AS contributors
+       FROM projects p
+       WHERE p.user_id = $1
+       ORDER BY p.created_at DESC`,
       [req.user.id]
     )
 
@@ -200,6 +284,15 @@ router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next
       return res.status(400).json({ message: labelError })
     }
 
+    const contributors = await resolveContributors(
+      req.body.contributor_ids,
+      req.user.id,
+      null
+    )
+    if (contributors.error) {
+      return res.status(400).json({ message: contributors.error })
+    }
+
     const coverImage = req.file
       ? `/uploads/projects/${req.file.filename}`
       : null
@@ -226,6 +319,8 @@ router.post('/', blockAdmin, upload.single('cover_image'), async (req, res, next
         github_url?.trim() || null,
       ]
     )
+
+    await saveContributors(result.rows[0].id, contributors.ids)
 
     res.status(201).json({
       message: 'Project submitted. It is waiting for approval.',
@@ -283,8 +378,8 @@ router.patch('/:id', upload.single('cover_image'), async (req, res, next) => {
     const technologies = parseTechnologies(req.body.technologies)
     const teamMembers = parseTeamMembers(req.body.team_members)
 
-        // If the owner edits a REJECTED project, it goes back to pending (resubmitted)
-    const resubmit = project.status === 'rejected'
+    // If the owner edits a REJECTED project, it goes back to pending (resubmitted)
+    const resubmit = isOwner && !isAdmin && project.status === 'rejected'
     const newStatus = resubmit ? 'pending' : project.status
     const newReason = resubmit ? null : project.rejection_reason
 

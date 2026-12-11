@@ -7,7 +7,7 @@ import {
 import StudentAvatar from '../components/StudentAvatar'
 import ProjectOwnerActions from '../components/ProjectOwnerActions'
 import ProjectActions from '../components/ProjectActions'
-import { apiGet, apiPatch, fileUrl, yearSection } from '../api'
+import { apiGet, apiDelete, apiPatch, fileUrl, yearSection } from '../api'
 import { projectTeam, projectTypeLabel } from '../data/projectLabels'
 
 export default function ProjectDetail({ user }) {
@@ -38,6 +38,20 @@ export default function ProjectDetail({ user }) {
     }
   }, [id])
 
+  async function removeMyCredit() {
+    if (!window.confirm('Remove your name from this project? The project stays published.')) return
+
+    try {
+      await apiDelete(`/api/projects/${project.id}/contributors/me`)
+      setProject((prev) => ({
+        ...prev,
+        contributors: (prev.contributors || []).filter((p) => p.id !== user.id),
+      }))
+    } catch (err) {
+      window.alert(err.message)
+    }
+  }
+
   if (loading) {
     return (
       <main className="min-h-screen bg-[#F7F5F2] px-6 py-10 dark:bg-stone-950">
@@ -65,6 +79,8 @@ export default function ProjectDetail({ user }) {
   const links = media.filter((m) => m.media_type === 'link')
   const cover = fileUrl(project.cover_image)
   const team = projectTeam(project.team_members || [])
+  const isContributor =
+    !!user && (project.contributors || []).some((p) => p.id === user.id)
   const isOwner = user && String(user.id) === String(project.user_id)
   const isAdmin = user?.role === 'admin'
 
@@ -231,6 +247,20 @@ export default function ProjectDetail({ user }) {
 
         {/* Side column */}
         <aside className="space-y-5">
+          {isContributor && (
+            <div className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
+              <p className="text-sm text-stone-600 dark:text-stone-300">
+                You are credited on this project.
+              </p>
+              <button
+                type="button"
+                onClick={removeMyCredit}
+                className="mt-3 w-full rounded-lg border border-stone-300 px-4 py-2 text-sm font-bold hover:border-[#800000] dark:border-stone-700"
+              >
+                Remove me from this project
+              </button>
+            </div>
+          )}
           {isAdmin && (
             <AdminReviewPanel
               project={project}
@@ -293,6 +323,19 @@ export default function ProjectDetail({ user }) {
                 </AuthorLink>
                 <span className="text-stone-500"> (owner)</span>
               </li>
+              {(project.contributors || []).map((person) => (
+                <li key={person.id}>
+                  <AuthorLink
+                    userId={person.id}
+                    className="font-semibold text-[#800000] hover:underline dark:text-[#F5D76E]"
+                  >
+                    {person.full_name}
+                  </AuthorLink>
+                  <span className="text-stone-500">
+                    {' '}({person.role === 'teacher' ? 'teacher' : 'student'})
+                  </span>
+                </li>
+              ))}
               {team.names.map((name, index) => (
                 <li key={`${name}-${index}`} className="text-stone-600 dark:text-stone-300">{name}</li>
               ))}

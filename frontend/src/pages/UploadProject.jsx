@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Upload, FolderOpen, Clock, CheckCircle, XCircle } from 'lucide-react'
 import MediaPicker from '../components/MediaPicker'
 import SuggestionInput from '../components/SuggestionInput'
-import CollaboratorInput from '../components/CollaboratorInput'
+import ContributorPicker from '../components/ContributorPicker'
 import { CATEGORIES, PROJECT_TYPES, TECHNOLOGY_SUGGESTIONS } from '../data/projectLabels'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -21,11 +21,11 @@ export default function UploadProject() {
     category: '',
     project_type: '',
     technologies: '',
-    team_members: '',
     project_url: '',
     github_url: '',
   })
 
+  const [contributors, setContributors] = useState([])
   const [coverImage, setCoverImage] = useState(null)
   const [preview, setPreview] = useState('')
   const [items, setItems] = useState([])
@@ -93,7 +93,7 @@ export default function UploadProject() {
     formData.append('category', form.category)
     formData.append('project_type', form.project_type)
     formData.append('technologies', form.technologies)
-    formData.append('team_members', form.team_members)
+    formData.append('contributor_ids', JSON.stringify(contributors.map((p) => p.id)))
     formData.append('project_url', form.project_url)
     formData.append('github_url', form.github_url)
 
@@ -143,7 +143,6 @@ export default function UploadProject() {
         category: '',
         project_type: '',
         technologies: '',
-        team_members: '',
         project_url: '',
         github_url: '',
       })
@@ -151,6 +150,7 @@ export default function UploadProject() {
       setCoverImage(null)
       setItems([])
       setLinks([])
+      setContributors([])
       setPreview('')
 
       const fileInput = document.getElementById('cover_image')
@@ -272,17 +272,19 @@ export default function UploadProject() {
               </p>
             </label>
 
-            <label className="block text-sm font-semibold">
+            <div className="block text-sm font-semibold">
               Collaborators / Creators
-              <CollaboratorInput
-                value={form.team_members}
-                onChange={(team_members) => setForm((previous) => ({ ...previous, team_members }))}
-                className="mt-2 w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 pr-10 outline-none focus:border-[#800000] dark:border-white/20"
-              />
+              <div className="mt-2">
+                <ContributorPicker
+                  value={contributors}
+                  onChange={setContributors}
+                  className="w-full rounded-xl border border-stone-300 bg-transparent px-4 py-3 outline-none focus:border-[#800000] dark:border-white/20"
+                />
+              </div>
               <span className="mt-2 block text-xs font-normal text-stone-500">
-                Select registered students or teachers; their role is included with their name.
+                Pick registered students or teachers. They are credited on the project and on their own profiles.
               </span>
-            </label>
+            </div>
 
             <div>
               <label htmlFor="cover_image" className="block text-sm font-semibold">
