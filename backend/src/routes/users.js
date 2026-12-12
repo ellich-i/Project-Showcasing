@@ -4,6 +4,7 @@ const multer = require('multer')
 const path = require('path')
 const fs = require('fs')
 const crypto = require('crypto')
+const { rateLimit } = require('express-rate-limit')
 const pool = require('../db')
 const {
   authenticate,
@@ -218,6 +219,120 @@ router.put('/password', async (req, res, next) => {
     res.json({
       message: 'Password changed successfully.'
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+// Limits password guessing on the two routes below
+const accountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { message: 'Too many attempts. Try again later.' },
+})
+
+async function passwordMatches(userId, password) {
+  if (typeof password !== 'string' || !password) return false
+  const result = await pool.query('SELECT password FROM users WHERE id = $1', [userId])
+  return bcrypt.compare(password, result.rows[0].password)
+}
+
+// Edit your own login details (email, and for students: ID, year and section)
+router.put('/account', accountLimiter, async (req, res, next) => {
+  const { email, student_id, year_level, section, current_password } = req.body || {}
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+
+  if (cleanEmail.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ message: 'Enter a valid email address.' })
+  }
+
+  let studentId = req.user.student_id
+  let year = req.user.year_level
+  let sectionValue = req.user.section
+
+  if (req.user.role === 'student') {
+    studentId = typeof student_id === 'string' ? student_id.trim().toUpperCase() : ''
+    year = Number(year_level)
+
+    if (!/^[A-Z0-9-]{1,30}$/.test(studentId)) {
+      return res.status(400).json({ message: 'Enter a valid Student ID.' })
+    }
+
+    if (
+      ![1, 2, 3, 4].includes(year) ||
+      typeof section !== 'string' ||
+      !new RegExp(`^BSIT ${year}-[1-9]$`).test(section)
+    ) {
+      return res.status(400).json({
+        message: 'Choose a valid year level and section (example: BSIT 3-1).',
+      })
+    }
+
+    sectionValue = section
+  }
+
+  try {
+    if (!(await passwordMatches(req.user.id, current_password))) {
+      return res.status(400).json({ message: 'Current password is incorrect.' })
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET email = $1, student_id = $2, year_level = $3, section = $4,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $5
+       RETURNING id, full_name, email, role, avatar_url, bio,
+                 year_level, section, student_id`,
+      [cleanEmail, studentId, year, sectionValue, req.user.id]
+    )
+
+    res.json({ message: 'Account details updated.', user: result.rows[0] })
+  } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({
+        message:
+          error.constraint === 'users_student_id_unique'
+            ? 'Student ID is already registered.'
+            : 'Email is already registered.',
+      })
+    }
+    next(error)
+  }
+})
+
+// Delete your own account
+router.delete('/account', accountLimiter, async (req, res, next) => {
+  try {
+    if (!(await passwordMatches(req.user.id, req.body?.current_password))) {
+      return res.status(400).json({ message: 'Current password is incorrect.' })
+    }
+
+    // The last active administrator cannot be deleted
+    const result = await pool.query(
+      `DELETE FROM users
+       WHERE id = $1
+         AND (role <> 'admin' OR EXISTS (
+           SELECT 1 FROM users
+           WHERE role = 'admin' AND status = 'active' AND id <> $1
+         ))
+       RETURNING avatar_url`,
+      [req.user.id]
+    )
+
+    if (!result.rows.length) {
+      return res.status(400).json({
+        message: 'You are the only administrator. Make another admin first.',
+      })
+    }
+
+    const avatar = result.rows[0].avatar_url
+    if (avatar) {
+      fs.unlink(path.join(__dirname, '../..', avatar), () => {})
+    }
+
+    res.clearCookie('token', { path: '/' })
+    res.json({ message: 'Your account was deleted.' })
   } catch (error) {
     next(error)
   }

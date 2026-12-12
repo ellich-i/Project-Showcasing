@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PasswordInput from '../components/PasswordInput'
 import {
   UserRound,
   Camera,
@@ -12,6 +13,7 @@ import {
   GraduationCap,
   ShieldCheck,
 } from 'lucide-react'
+import AccountSettings from '../components/AccountSettings'
 
 const API_BASE =
   import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -511,8 +513,8 @@ export default function Settings({ user, onUserUpdated }) {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <label className="block text-sm font-semibold">
                     Current Password
-                    <input
-                      type="password"
+                    <PasswordInput
+                      
                       autoComplete="current-password"
                       required
                       value={password.current_password}
@@ -528,8 +530,8 @@ export default function Settings({ user, onUserUpdated }) {
 
                   <label className="block text-sm font-semibold">
                     New Password
-                    <input
-                      type="password"
+                    <PasswordInput
+                  
                       autoComplete="new-password"
                       minLength={8}
                       maxLength={72}
@@ -547,8 +549,8 @@ export default function Settings({ user, onUserUpdated }) {
 
                   <label className="block text-sm font-semibold">
                     Confirm New Password
-                    <input
-                      type="password"
+                   <PasswordInput
+                    
                       autoComplete="new-password"
                       minLength={8}
                       maxLength={72}
@@ -575,6 +577,8 @@ export default function Settings({ user, onUserUpdated }) {
                 </button>
               </form>
             </section>
+
+            <AccountSettings user={user} onUserUpdated={onUserUpdated} />
           </div>
         </div>
       </div>
