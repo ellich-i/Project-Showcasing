@@ -15,7 +15,7 @@ async function authenticate(req, res, next) {
     })
 
     const result = await pool.query(
-      'SELECT id, full_name, email, role, status, avatar_url, bio FROM users WHERE id = $1',
+      'SELECT id, full_name, email, role, status, avatar_url, bio, year_level, section, student_id FROM users WHERE id = $1',
       [decoded.id]
     )
 
