@@ -80,7 +80,7 @@ export default function Topbar({ user, onOpenMobile, onLogout }) {
 
         <div className="min-w-0">
           <p className="truncate text-[11px] font-bold uppercase tracking-[0.15em] text-ink-muted">
-            BSIT Showcase / {isAdmin ? 'Admin' : 'Student'}
+            BSIT Showcase / {isAdmin ? 'Admin' : user?.role === 'teacher' ? 'Teacher' : 'Student'}
           </p>
           <h1 className="truncate text-lg font-extrabold leading-tight text-ink">
             {getPageTitle(pathname)}
