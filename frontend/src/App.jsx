@@ -170,7 +170,13 @@ function Site() {
 
       <Route path="/" element={guard(<Navigate to="/dashboard" replace />)} />
 
-      <Route path="/dashboard" element={guard(<Dashboard user={user} />, false, true)} />
+      <Route path="/dashboard" element={guard(
+        user?.role === 'teacher'
+          ? <AdminDashboard user={user} />
+          : <Dashboard user={user} />,
+        false,
+        true
+      )} />
 
       <Route
         path="/admin/dashboard"

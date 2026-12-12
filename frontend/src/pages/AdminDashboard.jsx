@@ -88,6 +88,10 @@ function formatDate(value) {
 }
 
 export default function AdminDashboard({ user }) {
+  // Teachers share this dashboard, but only admins manage accounts and codes
+  const isAdmin = user?.role === 'admin'
+  const roleName = isAdmin ? 'Administrator' : 'Teacher'
+
   // Users
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -351,10 +355,12 @@ export default function AdminDashboard({ user }) {
   }
 
   useEffect(() => {
-    loadUsers()
     loadProjects()
-    loadCodes()
-  }, [])
+    if (isAdmin) {
+      loadUsers()
+      loadCodes()
+    }
+  }, [isAdmin])
 
   const counts = {
     pending: projects.filter((p) => p.status === 'pending').length,
@@ -369,9 +375,11 @@ export default function AdminDashboard({ user }) {
       : projects.filter((p) => p.status === statusFilter)
 
   const cards = [
-    { label: 'Registered Users', value: loading ? '—' : users.length, icon: Users },
+    isAdmin
+      ? { label: 'Registered Users', value: loading ? '—' : users.length, icon: Users }
+      : { label: 'Approved Projects', value: projLoading ? '—' : counts.approved, icon: CheckCircle },
     { label: 'Pending Review', value: projLoading ? '—' : counts.pending, icon: FolderOpen },
-    { label: 'Account Role', value: 'Administrator', icon: ShieldCheck, small: true },
+    { label: 'Account Role', value: roleName, icon: ShieldCheck, small: true },
   ]
 
   return (
@@ -388,19 +396,19 @@ export default function AdminDashboard({ user }) {
 
               <div>
                 <p className="text-sm font-semibold tracking-widest text-[#F5D76E]">
-                  ADMINISTRATION
+                  {isAdmin ? 'ADMINISTRATION' : 'FACULTY'}
                 </p>
-                <h1 className="mt-1 text-3xl font-black">Admin Dashboard</h1>
+                <h1 className="mt-1 text-3xl font-black">{isAdmin ? 'Admin Dashboard' : 'Teacher Dashboard'}</h1>
               </div>
             </div>
 
             <span className="rounded-full border border-[#F5D76E]/40 bg-white/10 px-4 py-2 text-sm font-semibold text-[#F5D76E]">
-              Administrator
+              {roleName}
             </span>
           </div>
 
           <p className="mt-5 text-white/75">
-            Welcome, {user?.full_name || 'Administrator'}. Manage and monitor
+            Welcome, {user?.full_name || roleName}. Manage and monitor
             your showcase platform here.
           </p>
         </div>
@@ -439,7 +447,9 @@ export default function AdminDashboard({ user }) {
             <div>
               <h2 className="text-xl font-extrabold">Project Moderation</h2>
               <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                Review, approve, reject, or delete submitted projects.
+                {isAdmin
+                  ? 'Review, approve, reject, or delete submitted projects.'
+                  : 'Review, approve, or reject submitted projects.'}
               </p>
             </div>
 
@@ -568,14 +578,16 @@ export default function AdminDashboard({ user }) {
                       <Eye size={16} /> {p.status === 'pending' ? 'View & review' : 'View'}
                     </Link>
 
-                    <button
-                      type="button"
-                      onClick={() => deleteProject(p.id, p.title)}
-                      disabled={busyId === p.id}
-                      className="flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <Trash2 size={16} /> Delete
-                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => deleteProject(p.id, p.title)}
+                        disabled={busyId === p.id}
+                        className="flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 size={16} /> Delete
+                      </button>
+                    )}
                   </div>
 
                 </article>
@@ -584,6 +596,8 @@ export default function AdminDashboard({ user }) {
           )}
         </section>
 
+        {isAdmin && (
+          <>
         {/* Teacher access codes */}
         <section className="mb-8 overflow-hidden rounded-2xl border border-[#800000]/10 bg-white shadow-sm dark:border-white/10 dark:bg-[#2b1717]">
           <div className="border-b border-stone-200 p-6 dark:border-white/10">
@@ -927,6 +941,8 @@ export default function AdminDashboard({ user }) {
             </div>
           ) : null}
         </section>
+          </>
+        )}
       </div>
     </main>
   )
